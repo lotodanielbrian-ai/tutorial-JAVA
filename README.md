@@ -21,6 +21,7 @@ La Fase 2 sigue el orden del segundo semestre de Programación 1. Ver [PLAN-FASE
 
 ## Qué incluye
 
+- **Repaso en espiral acumulativo:** al abrir cada nuevo tema refuerza progresivamente los temas previos del tramo (`L2→L1`, `L3→L1+L2`, `L4→L1+L2+L3`…) y muestra un puente rápido al cambiar de nivel, con chips de repaso relámpago y micro-quiz interactivo guardado por usuario.
 - **Videos interactivos en código (180 videos · 3 por tema):** pestaña **Videos** en las 60 lecciones con *Día a día* (estética papel cálido + widgets como Tarjeta SUBE, Kiosco, laboratorio de String y conversor Math), *Técnico en código* (trazas paso a paso + sandbox ejecutable con `JavaRun`) y *Panorama, trucos y Java hoy* (atajos de IDE, evolución Java 8→11→17→21+ y método de estudio). Incluye **botón `🔄 Rotar`** (pantalla completa horizontal/vertical con *fallback* CSS 90° adaptado a móviles como Samsung S20 FE), voz opcional con Web Speech API (0 MB), subtítulos, modo oscuro y progreso por usuario.
 - **Trucos, atajos y versiones de Java en el Manual:** ficha compacta de atajos, trucos, comparativa de versiones y qué se usa hoy incluida también en el manual web y los 8 PDFs A4.
 - **Guía 0 Conocimiento:** en las 60 lecciones explica qué estás haciendo, por qué existe, para qué sirve, un ejemplo del día a día y una buena práctica profesional, más acceso al **Capítulo 0: ¿Qué es Java?**
@@ -75,6 +76,7 @@ Después abrí `http://127.0.0.1:8765/`. El ingreso con Google o Facebook usa el
 ```bash
 node tests/run.js
 node tests/videos-check.js
+node tests/repaso-check.js
 node tests/qa-s20fe.js
 node tests/bot-regression.js
 node tests/sync.js

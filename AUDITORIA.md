@@ -496,6 +496,7 @@ El trabajo de la segunda auditoría estuvo 17 días sin commitear ni publicar, y
 
 - **Siglas en palabras simples (Lección 1 y 3 videos de L1):** se agregó la tabla `Siglas comunes en Java` en `LESSONS[0].simple()` (`JVM`, `JRE`, `JDK`, `IDE`, `POO`, `LTS`, `CLI`, `API`, `JSON`/`HTTP`/`SQL`, propagada también al Manual y PDFs) y escenas/quiz dedicados en los 3 videos artesanales de L1 (incluido diagrama `JDK ⊃ JRE ⊃ JVM` y aclaración de `JVM` en el paso 1 del `trace`).
 - **Fix de condición de carrera en CI (`tests/qa-s20fe.js`):** el run `50398587650` en `evaluaciones-y-auditoria` falló con `TypeError: Cannot read properties of null (reading 'classList')` al leer `document.body.classList` antes de que Chrome en Ubuntu terminara de parsear `<body>`. Se agregó espera previa y chequeo `!!(document.body && document.body.classList.contains('authed'))`.
+- **Repaso en espiral acumulativo (`public/js/repaso-espiral.js`, `tests/repaso-check.js`):** agregado al inicio de *Explicación Simple* en las 58 lecciones con temas previos (`mode: 'spiral'` acumulando el tramo, `L2→[1]`, `L3→[1,2]`, `L4→[1..3]`… acotado a `5` preguntas priorizando los 2 temas más recientes; `mode: 'bridge'` en `L7, L16, L30, L105, L114, L120`), con chips relámpago (`GuiaCero` + `TrucosJava`), rotación *"Otra tanda"* y progreso por `uid` (`java_repaso_espiral:<uid>`). Verificado con `tests/repaso-check.js` (**2528 OK**), `tests/browser.js` (`L3` y `L7` a `360 px`, `errores JS: []`), `videos-check.js` (`3876 OK`), `qa-s20fe.js` (`23 OK`), `run.js` JDK 21 (`43411 OK`), `bot-regression.js` (`62 OK`) y `sync.js` (`51 OK`).
 
 ## Cómo verificar
 
@@ -515,6 +516,7 @@ Para videos en código, trucos y QA en Samsung S20 FE:
 
 ```bash
 node tests/videos-check.js
+node tests/repaso-check.js
 node tests/qa-s20fe.js
 ```
 

@@ -20,6 +20,8 @@ jobs:
         run: node tests/run.js
       - name: Videos en código (180) y Trucos/Versiones Java (60/60)
         run: node tests/videos-check.js
+      - name: Repaso en espiral acumulativo (60 lecciones)
+        run: node tests/repaso-check.js
       - name: Regresión de JavaBot (léxico, "no sé" y capa Ollama)
         run: node tests/bot-regression.js
       - name: Guardado del progreso

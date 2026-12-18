@@ -74,6 +74,18 @@
     goTo(2);
     ok(q('.pr-ladder').textContent.indexOf('facturas') !== -1, 'la lección 3 (antes corta) tiene escalera');
     ok(q('#pane-simple').textContent.indexOf('Antes de leer') !== -1, 'la lección 3 abre con una pregunta previa');
+    // Repaso en espiral acumulativo en L3 (refuerza L1 y L2)
+    ok(!!q('#rs-card') && qa('#rs-card .rs-chip').length === 2, 'L3 muestra repaso en espiral con chips de L1 y L2');
+    q('#rs-card .rs-chip[data-chip-id="1"]').click();
+    ok(!!q('#rs-card .rs-chip-detail'), 'tocar el chip de L1 despliega su resumen relámpago');
+    q('#rs-card .rs-opt').click();
+    ok(!!q('#rs-card .rs-fb') && !!q('#rs-next-btn'), 'responder pregunta 1 del repaso muestra feedback');
+    q('#rs-next-btn').click();
+    q('#rs-card .rs-opt').click();
+    q('#rs-next-btn').click();
+    ok(q('#rs-card').textContent.indexOf('Repaso completado') !== -1, 'completar repaso de L3 muestra cierre');
+    goTo(3); goTo(2);
+    ok(q('#rs-card').classList.contains('is-done') && q('#rs-card .rs-pill').textContent.indexOf('Repaso') !== -1, 'al volver a L3 el repaso queda completado y plegado');
 
     // Las lecciones 30 y 32 mostraban "undefined"
     goTo(29);

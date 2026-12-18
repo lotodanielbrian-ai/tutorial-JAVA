@@ -114,6 +114,7 @@ function clearSessionProgress() {
   hintLevel = 0;
   if (typeof _quizAnswers !== 'undefined') _quizAnswers = {};
   if (typeof Practica !== 'undefined') Practica.setState(null);
+  if (typeof RepasoEspiral !== 'undefined' && RepasoEspiral.resetSession) RepasoEspiral.resetSession();
   fase = 1;
   curF1 = 0;
   curF2 = 0;
@@ -368,7 +369,7 @@ function render() {
       <button type="button" class="tab-btn" id="tab-ex" onclick="switchTab('ex')">${exBtnLabel}</button>
       <button type="button" class="tab-btn" id="tab-prac" onclick="switchTab('prac')">🧠 Práctica</button>
     </div>
-    <div class="tab-pane active" id="pane-simple">${l.id === 1 ? '<div class="gc-ex-note"><div><strong>🧭 ¿Primera vez programando?</strong> Antes de escribir código, podés leer el <strong>Capítulo 0</strong>: qué es Java, por qué no es JavaScript y cómo funciona.</div><a class="gc-bot-btn" href="manual.html#cap-0" target="_blank" rel="noopener">📖 Abrir Capítulo 0</a></div>' : ''}${typeof JavaVideos !== 'undefined' ? JavaVideos.quickStrip(l) : ''}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardSimple(l) : ''}${typeof Practica !== 'undefined' ? Practica.ladder(l) : ''}${lessonFigure(l)}${l.simple()}</div>
+    <div class="tab-pane active" id="pane-simple">${l.id === 1 ? '<div class="gc-ex-note"><div><strong>🧭 ¿Primera vez programando?</strong> Antes de escribir código, podés leer el <strong>Capítulo 0</strong>: qué es Java, por qué no es JavaScript y cómo funciona.</div><a class="gc-bot-btn" href="manual.html#cap-0" target="_blank" rel="noopener">📖 Abrir Capítulo 0</a></div>' : ''}${typeof JavaVideos !== 'undefined' ? JavaVideos.quickStrip(l) : ''}${typeof RepasoEspiral !== 'undefined' ? RepasoEspiral.card(l) : ''}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardSimple(l) : ''}${typeof Practica !== 'undefined' ? Practica.ladder(l) : ''}${lessonFigure(l)}${l.simple()}</div>
     <div class="tab-pane" id="pane-tut">${l.tutorial()}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardTutorial(l) : ''}${typeof TrucosJava !== 'undefined' ? '<div class="gc-ex-note" style="margin-top:16px"><div><strong>⚡ ¿Querés atajos, trucos y diferencias entre Java 8, 11, 17 y 21+?</strong> Abrí la pestaña <strong>Videos</strong> para ver los 3 videos interactivos y la ficha completa del tema.</div><button type="button" class="gc-bot-btn" onclick="switchTab(\'vid\')">🎬 Abrir Videos y Trucos</button></div>' : ''}</div>
     <div class="tab-pane" id="pane-vid">${typeof JavaVideos !== 'undefined' ? JavaVideos.buildTab(l) : ''}</div>
     <div class="tab-pane" id="pane-ex">${exPaneHtml}</div>

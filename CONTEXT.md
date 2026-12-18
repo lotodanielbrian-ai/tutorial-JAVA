@@ -19,6 +19,7 @@ Sitio estático en Firebase Hosting, sin paso de compilación: HTML, CSS y JavaS
 | `public/js/trucos-java.js` | `TrucosJava`: atajos de IDE, abreviaturas, trucos, comparativa Java 8→11→17→21+, qué se usa hoy y método de estudio para las 60 lecciones (app y Manual/PDF) |
 | `public/js/videos-super.js` | `VIDEOS_CURATED`: 18 videos interactivos en código artesanales para Súper Básico (L1–L6, 3 por tema) |
 | `public/js/videos.js` | `JavaVideos`: reproductor interactivo (subtítulos, voz opcional Web Speech API, trazas paso a paso, widgets, sandbox `JavaRun`, progreso por `uid`, botón `🔄 Rotar` con Screen Orientation API + rotación CSS 90° y modo compacto horizontal Samsung S20 FE) + generador enriquecido para las 54 lecciones restantes (total: 180 videos) |
+| `public/js/repaso-espiral.js` | `RepasoEspiral`: repaso acumulativo en espiral al iniciar cada tema dentro de su tramo (`L2→L1`, `L3→L1+L2`…) y modo puente entre tramos, con chips relámpago y micro-quiz guardado por `uid` |
 | `public/js/bot.js` | `JavaBot` ("Profe Java"): asistente offline TF-IDF sensible al contexto en app y manual + capa opcional Ollama (`/api/embed` con `nomic-embed-text` y `/api/chat` socrático con *fallback* automático al motor offline) |
 | `public/css/main.css` | Estilos. La sección "Práctica y evaluaciones" está al final |
 | `public/js/lessons.js` | `LESSONS`: las 35 lecciones y los helpers `cb`, `ann`, `gl`, `jHL` |
@@ -37,6 +38,7 @@ Sitio estático en Firebase Hosting, sin paso de compilación: HTML, CSS y JavaS
 | `firestore.rules` | Reglas de seguridad |
 | `tests/run.js` | Suite completa. `tests/JavaOracle.java` compila y ejecuta con el JDK |
 | `tests/videos-check.js` | Verifica `TrucosJava` (60/60), `VIDEOS_CURATED` (18 artesanales L1–L6), los 180 videos de `JavaVideos` y sandboxes en `JavaRun` |
+| `tests/repaso-check.js` | Verifica `RepasoEspiral` en las 60 lecciones (espiral acumulativa, puentes entre tramos y HTML balanceado) |
 | `tests/qa-s20fe.js` | Auditoría QA en Edge/Chrome sobre Samsung Galaxy S20 FE (`360×800` vertical, rotación 90° con botón y `800×360` horizontal DPR 3) + verificación de `QA-01` a `QA-09` |
 | `tests/bot-regression.js` | Regresión de `JavaBot`: 50 casos positivos, casos negativos ("sin ficha"), memoria por faceta, tipeos y capa Ollama |
 | `tests/sync.js` | Guardado contra un Firestore simulado: carga fallida, dos pestañas, reiniciar en varios navegadores y ranking sin emails |
@@ -47,7 +49,7 @@ Sitio estático en Firebase Hosting, sin paso de compilación: HTML, CSS y JavaS
 | `tests/wrong-programs.js` | Programas incorrectos que nunca deben aprobar |
 | `.github/workflows/pruebas.yml` | Corre todo en cada push y levanta `docker compose` de verdad |
 
-El orden de los `<script>` importa: `lessons` → `javarun` → `validate` → `practica-1` a `5` → `fase2-*` → `practica-6-ayudas` → `apilab` → `practica` → `guia-cero` → `manual-figuras` → `trucos-java` → `videos-super` → `videos` → `progress` → `ranking` → `auth` → `app` → `bot`.
+El orden de los `<script>` importa: `lessons` → `javarun` → `validate` → `practica-1` a `5` → `fase2-*` → `practica-6-ayudas` → `apilab` → `practica` → `guia-cero` → `manual-figuras` → `trucos-java` → `videos-super` → `videos` → `repaso-espiral` → `progress` → `ranking` → `auth` → `app` → `bot`.
 
 ## Las dos fases
 
@@ -199,6 +201,7 @@ No soporta Spring, varargs, clases anónimas, clases internas que usan al objeto
 ```bash
 node tests/run.js                                  # pruebas: requiere Node y un JDK
 node tests/videos-check.js                         # cobertura de TrucosJava (60/60) y 180 videos
+node tests/repaso-check.js                         # cobertura de RepasoEspiral (60 lecciones)
 node tests/qa-s20fe.js                             # QA en Samsung S20 FE (vertical, rotado, horizontal)
 node tests/bot-regression.js                       # regresión de JavaBot (positivos, "no sé" y Ollama)
 node tests/sync.js                                 # guardado del progreso: solo Node
