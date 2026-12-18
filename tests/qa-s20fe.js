@@ -145,7 +145,8 @@ async function connect(url) {
   // ── 1. Samsung S20 FE Vertical (360×800 CSS px, DPR 3) ────────────────
   await c.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 3, mobile: true });
   await c.send('Page.navigate', { url: `http://127.0.0.1:${port}/qa` });
-  for (let i = 0; i < 40 && !(await ev("document.body.classList.contains('authed')")); i++) await delay(150);
+  await delay(200);
+  for (let i = 0; i < 50 && !(await ev("!!(document.body && document.body.classList.contains('authed'))")); i++) await delay(150);
 
   await ev("goTo(1); switchTab('vid'); window.scrollTo(0, 0); true");
   await delay(250);

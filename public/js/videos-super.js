@@ -66,8 +66,8 @@ var VIDEOS_CURATED = (function () {
         icon: '☕',
         theme: 'paper',
         title: 'El cartel de la panadería',
-        subtitle: 'Por qué Java necesita class, main y punto y coma para mostrar un saludo.',
-        durationSec: 115,
+        subtitle: 'Qué son JVM, JDK, JRE e IDE, y por qué Java necesita class, main y punto y coma.',
+        durationSec: 155,
         scenes: [
           {
             type: 'visual',
@@ -80,6 +80,22 @@ var VIDEOS_CURATED = (function () {
               '<div class="jv-pcard hi-orange"><div class="jv-ico">2️⃣</div><strong>La apertura</strong><span class="jv-chip">main(...)</span><p>Java siempre entra por esta puerta.</p></div>' +
               '<div class="jv-pcard hi-green"><div class="jv-ico">3️⃣</div><strong>El cartel</strong><span class="jv-chip">println</span><p>Muestra tu mensaje en pantalla.</p></div>' +
             '</div>'
+          },
+          {
+            type: 'tips',
+            kicker: 'Diccionario desde el día 1',
+            title: 'Siglas que vas a ver desde hoy (sin miedo)',
+            duration: 22,
+            sub: 'Si ves siglas como JVM, JRE, JDK o IDE, no son magia: son cajas una adentro de la otra y herramientas para escribir y correr Java.',
+            items: [
+              { tag: 'JVM', text: 'Java Virtual Machine (Máquina Virtual): el motor que ejecuta tu programa (.class) en Windows, Mac o Linux.' },
+              { tag: 'JRE', text: 'Java Runtime Environment: lo mínimo para EJECUTAR Java (trae la JVM + librerías estándar).' },
+              { tag: 'JDK', text: 'Java Development Kit: la caja completa para PROGRAMAR (trae el JRE + el compilador javac).' },
+              { tag: 'IDE', text: 'Entorno de Desarrollo Integrado (IntelliJ, Eclipse, VS Code): donde escribís, probás y depurás código.' },
+              { tag: 'POO', text: 'Programación Orientada a Objetos: organizar programas usando clases (moldes) y objetos.' },
+              { tag: 'LTS', text: 'Long-Term Support: versiones estables con años de soporte, como Java 17 y Java 21.' }
+            ],
+            hoy: 'Para aprender e instalar en tu PC siempre bajás un JDK LTS (17 o 21). El JRE y la JVM ya vienen adentro.'
           },
           {
             type: 'visual',
@@ -118,18 +134,18 @@ var VIDEOS_CURATED = (function () {
           },
           {
             type: 'quiz',
-            kicker: 'Probá vos · Pregunta 1 de 2',
+            kicker: 'Probá vos · Pregunta 1 de 3',
             title: '¿Por dónde empieza a correr un programa Java?',
             duration: 20,
             sub: 'Pensalo un segundo: aunque tengas varias líneas escritas, Java busca siempre una puerta exacta para arrancar.',
             prompt: 'Elegí la opción correcta:',
             options: ['Por el método main', 'Por la última línea del archivo', 'Por cualquier comentario //', 'Por el primer System.out'],
             answer: 0,
-            explain: 'Exacto: la JVM busca siempre public static void main(String[] args) para ejecutar tu primera orden.'
+            explain: 'Exacto: la JVM (Java Virtual Machine) busca siempre public static void main(String[] args) para ejecutar tu primera orden.'
           },
           {
             type: 'quiz',
-            kicker: 'Probá vos · Pregunta 2 de 2',
+            kicker: 'Probá vos · Pregunta 2 de 3',
             title: '¿Qué le falta a esta orden?',
             duration: 20,
             sub: 'Mirala bien: System.out.println("Buen día") — ¿qué se escapó al final?',
@@ -137,6 +153,17 @@ var VIDEOS_CURATED = (function () {
             options: ['Un punto y coma ; al final', 'Un signo = al principio', 'Comillas simples alrededor', 'La palabra int delante'],
             answer: 0,
             explain: '¡Bien! Toda instrucción simple en Java termina con punto y coma (;).'
+          },
+          {
+            type: 'quiz',
+            kicker: 'Probá vos · Pregunta 3 de 3',
+            title: '¿Cuál es la diferencia entre JDK y JVM?',
+            duration: 18,
+            sub: 'Acordate de las cajas: una trae las herramientas para programar y la otra es el motor que ejecuta.',
+            prompt: 'Elegí la opción correcta:',
+            options: ['JDK es el kit para programar y JVM es el motor que ejecuta', 'Son exactamente lo mismo', 'JVM sirve para escribir texto y JDK es un idioma', 'JDK solo funciona en celulares'],
+            answer: 0,
+            explain: '¡Excelente! JDK (Java Development Kit) incluye el compilador javac y también al JRE con la JVM (Java Virtual Machine) adentro.'
           },
           {
             type: 'summary',
@@ -160,8 +187,8 @@ var VIDEOS_CURATED = (function () {
         icon: '💻',
         theme: 'studio',
         title: 'println vs print paso a paso',
-        subtitle: 'Traza línea por línea en consola y sandbox ejecutable con JavaRun.',
-        durationSec: 110,
+        subtitle: 'Traza línea por línea en consola, diagrama JDK/JRE/JVM y sandbox en JavaRun.',
+        durationSec: 128,
         scenes: [
           {
             type: 'trace',
@@ -171,7 +198,7 @@ var VIDEOS_CURATED = (function () {
             sub: 'Seguí el resaltado: print deja el cursor en la misma línea, mientras println imprime y presiona Enter al final.',
             code: 'public class Main {\n  public static void main(String[] args) {\n    System.out.print("Hola, ");\n    System.out.println("Java!");\n    System.out.println("Línea 2");\n  }\n}',
             steps: [
-              { line: 2, note: 'La JVM entra por main y prepara la consola vacía.', mem: { cursor: 'fila 1, col 1' }, out: '' },
+              { line: 2, note: 'La JVM (Java Virtual Machine, el motor de Java) entra por main y prepara la consola vacía.', mem: { cursor: 'fila 1, col 1' }, out: '' },
               { line: 3, note: 'print escribe "Hola, " pero NO baja de línea.', mem: { cursor: 'fila 1, col 7' }, out: 'Hola, ' },
               { line: 4, note: 'println agrega "Java!" al lado y recién ahí baja.', mem: { cursor: 'fila 2, col 1' }, out: 'Hola, Java!\n' },
               { line: 5, note: 'println escribe "Línea 2" en la nueva fila.', mem: { cursor: 'fila 3, col 1' }, out: 'Hola, Java!\nLínea 2\n' }
@@ -191,9 +218,18 @@ var VIDEOS_CURATED = (function () {
             kicker: 'Qué pasa por detrás',
             title: 'De tu código a la pantalla',
             duration: 16,
-            sub: 'Vos escribís Main.java; javac lo traduce a Main.class (bytecode) y la JVM lo corre en Windows, Linux o Mac sin reescribir nada.',
+            sub: 'Vos escribís Main.java; javac lo traduce a Main.class (bytecode) y la JVM (Java Virtual Machine) lo corre en Windows, Linux o Mac sin reescribir nada.',
             figId: 'programa',
-            points: ['Main.java: texto que entendés vos.', 'Main.class: bytecode portátil.', 'JVM: motor que ejecuta en cada sistema operativo.']
+            points: ['Main.java: texto que entendés vos.', 'Main.class: bytecode portátil.', 'JVM (Máquina Virtual): motor que ejecuta en cada sistema operativo.']
+          },
+          {
+            type: 'figure',
+            kicker: 'Las 3 siglas base',
+            title: 'JDK, JRE y JVM: una caja dentro de otra',
+            duration: 18,
+            sub: 'El JDK (Java Development Kit) es la caja grande para programar y trae el compilador javac. Adentro viene el JRE (entorno para ejecutar), y adentro del JRE vive la JVM (el motor que corre el bytecode).',
+            figId: 'jdk',
+            points: ['JDK: programar (incluye javac + JRE).', 'JRE: ejecutar (incluye bibliotecas + JVM).', 'JVM: motor que ejecuta tu .class.']
           },
           {
             type: 'quiz',
@@ -226,9 +262,9 @@ var VIDEOS_CURATED = (function () {
         badge: 'Video 3 · Panorama y Java hoy',
         icon: '🚀',
         theme: 'paper',
-        title: 'Dónde vive Java, atajos y versiones',
-        subtitle: 'De Java 8 a Java 21/25, atajos psvm/sout y cómo lo usan las empresas.',
-        durationSec: 100,
+        title: 'Dónde vive Java, siglas, atajos y versiones',
+        subtitle: 'De Java 8 a Java 21/25, siglas clave en empresas y atajos psvm/sout.',
+        durationSec: 120,
         scenes: [
           {
             type: 'figure',
@@ -238,6 +274,22 @@ var VIDEOS_CURATED = (function () {
             sub: 'No estás aprendiendo un lenguaje de juguete: Java mueve bancos, comercio electrónico, apps Android, Minecraft y sistemas de datos gigantes.',
             figId: 'usos',
             points: ['Bancos y fintechs confían en su estabilidad.', 'Backend Spring Boot es uno de los perfiles más buscados.', 'Un solo aprendizaje te abre web, móvil (Kotlin/Android) y datos.']
+          },
+          {
+            type: 'tips',
+            kicker: 'Vocabulario laboral',
+            title: 'Diccionario exprés de siglas en empresas',
+            duration: 20,
+            sub: 'Estas siglas aparecen en entrevistas, ofertas laborales y documentación todos los días. Guardalas como referencia rápida.',
+            items: [
+              { tag: 'LTS', text: 'Long-Term Support: versiones estables con años de parches (Java 17 y Java 21).' },
+              { tag: 'IDE', text: 'Integrated Development Environment: editor completo como IntelliJ IDEA, Eclipse o VS Code.' },
+              { tag: 'POO', text: 'Programación Orientada a Objetos (en inglés OOP): modelar código con clases y objetos.' },
+              { tag: 'CLI', text: 'Command-Line Interface: la consola de texto donde ejecutás comandos y ves resultados.' },
+              { tag: 'API', text: 'Application Programming Interface: puente con reglas para que dos programas intercambien datos.' },
+              { tag: 'HTTP / JSON / SQL', text: 'HTTP lleva pedidos web, JSON transporta datos en texto y SQL consulta bases de datos.' }
+            ],
+            hoy: 'Las empresas combinan Java 17/21 LTS + un IDE moderno + APIs HTTP/JSON conectadas a bases SQL.'
           },
           {
             type: 'compare',

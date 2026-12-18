@@ -492,6 +492,11 @@ El trabajo de la segunda auditoría estuvo 17 días sin commitear ni publicar, y
 - `node tests/browser.js`: **OK: navegador sin fallas ni errores de JavaScript** (`360 px` exactos en todas las vistas, `videos`, `manual` y `tomo 1`).
 - `node tools/manual-pdf.js --all`: **OK: 8/8 PDFs A4** (`0` errores JS, `0` fuentes Type 3, `0` desbordes, marcadores completos).
 
+### Seguimiento posterior (siglas Java + CI en Ubuntu)
+
+- **Siglas en palabras simples (Lección 1 y 3 videos de L1):** se agregó la tabla `Siglas comunes en Java` en `LESSONS[0].simple()` (`JVM`, `JRE`, `JDK`, `IDE`, `POO`, `LTS`, `CLI`, `API`, `JSON`/`HTTP`/`SQL`, propagada también al Manual y PDFs) y escenas/quiz dedicados en los 3 videos artesanales de L1 (incluido diagrama `JDK ⊃ JRE ⊃ JVM` y aclaración de `JVM` en el paso 1 del `trace`).
+- **Fix de condición de carrera en CI (`tests/qa-s20fe.js`):** el run `50398587650` en `evaluaciones-y-auditoria` falló con `TypeError: Cannot read properties of null (reading 'classList')` al leer `document.body.classList` antes de que Chrome en Ubuntu terminara de parsear `<body>`. Se agregó espera previa y chequeo `!!(document.body && document.body.classList.contains('authed'))`.
+
 ## Cómo verificar
 
 ```bash
