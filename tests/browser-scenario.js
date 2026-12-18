@@ -24,6 +24,7 @@
   // Cada vista deja la pantalla lista para la captura y para medir el ancho
   var VIEWS = {
     '#v-lesson': function () { goTo(6); },
+    '#v-videos': function () { goTo(1); switchTab('vid'); },
     '#v-prac': function () { goTo(6); switchTab('prac'); },
     '#v-panel': function () { unlockF1(); buildSidebar(); Practica.showPanel(); },
     '#v-review': function () { goTo(0); Practica.saveScore('1-5', 0); Practica.saveScore('1-3', 0); forceDue(); Practica.startReview(); },
@@ -66,7 +67,7 @@
     if (VIEWS[hash]) { await VIEWS[hash](); return; }
 
     ok(document.body.classList.contains('authed'), 'la app arranca con sesión');
-    ok(qa('.tab-btn').length === 4, 'hay 4 pestañas');
+    ok(qa('.tab-btn').length === 5, 'hay 5 pestañas');
     ok(!!q('.pr-ladder'), 'la escalera aparece en la Explicación Simple');
     ok(/Fase 1 · 35 lecciones/.test(q('.sb-sub').textContent), 'el costado dice la fase y sus lecciones');
     ok(/⏱ unos \d+ min/.test(q('.lh-stars').textContent), 'cada lección estima su duración');
@@ -522,6 +523,30 @@
     ok(q('#java-bot-msgs').textContent.indexOf('.equals()') !== -1, 'el bot responde preguntas escritas del usuario');
     q('#java-bot-close').click();
     ok(q('#java-bot-panel').hidden, 'el bot se cierra correctamente');
+
+    // Pestaña Videos en código, widgets interactivos, sandbox y TrucosJava
+    goTo(1);
+    ok(!!q('.jv-strip'), 'la barra rápida de 3 videos aparece en Explicación Simple');
+    switchTab('vid');
+    ok(qa('#jv-cards-bar .jv-vcard').length === 3, 'L2 muestra 3 tarjetas de video (día a día, técnico y general)');
+    ok(!!q('#jv-player') && !!q('#jv-sub-pill'), 'el reproductor y los subtítulos están visibles');
+    JavaVideos.goScene(3);
+    ok(!!q('#jv-sube-pay'), 'la escena 4 de L2 muestra el widget interactivo SUBE');
+    q('#jv-sube-pay').click();
+    ok(q('#jv-sube-val').textContent.indexOf('1250.00') !== -1, 'pagar pasaje en el widget SUBE actualiza saldo en vivo');
+    JavaVideos.goScene(7);
+    qa('.jv-qopt')[0].click();
+    ok(!!q('.jv-quiz-fb.ok'), 'responder "Probá vos" en el video muestra feedback inmediato');
+    JavaVideos.select('tecnico');
+    JavaVideos.goScene(1);
+    q('#jv-sb-run').click();
+    ok(q('#jv-sb-out').className.indexOf('ok') !== -1 && q('#jv-sb-out').textContent.indexOf('Mateo') !== -1, 'ejecutar el sandbox del video con JavaRun muestra salida real');
+    var tjTabs = qa('.tj-ver-tab');
+    ok(tjTabs.length >= 2, 'TrucosJava muestra pestañas de versiones de Java');
+    tjTabs[1].click();
+    ok(tjTabs[1].classList.contains('active'), 'cambiar de versión en TrucosJava actualiza la pestaña activa');
+    switchTab('simple');
+    ok(!q('#jv-play-btn') || q('#jv-play-btn').textContent.indexOf('Reproducir') !== -1, 'volver a Simple detiene la reproducción');
 
     // Prepara el reingreso que comprueba tests/browser.js
     showFase(1);

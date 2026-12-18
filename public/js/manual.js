@@ -84,6 +84,12 @@ var Manual = (function () {
       '</section>';
   }
 
+  function trucosManual(id) {
+    return (typeof TrucosJava !== 'undefined' && TrucosJava.renderManualSection)
+      ? TrucosJava.renderManualSection(id)
+      : '';
+  }
+
   function buenaPracticaTip(id) {
     if (typeof GuiaCero === 'undefined') return '';
     var d = GuiaCero.get(id);
@@ -187,6 +193,7 @@ var Manual = (function () {
     var g = typeof GuiaCero !== 'undefined' ? GuiaCero.get(cap) : null;
     var html = '<article class="mn-chapter" id="cap-' + cap + '" data-part="' + partN + '">' + runHead('Capítulo ' + cap + ' · ' + l.title);
     html += '<header class="mn-ch-head"><div class="mn-ch-top"><div class="mn-ch-num">Capítulo ' + cap + '</div>' +
+      '<a class="mn-btn ghost mn-print-ch mn-screen" href="index.html" target="_blank" rel="noopener">🎬 Ver 3 videos</a>' +
       '<button type="button" class="mn-btn ghost mn-print-ch mn-screen" data-print-cap="cap-' + cap + '">🖨 Imprimir tema (A4)</button></div>' +
       '<h2 class="mn-ch-title">' + esc(l.title) + '</h2>' +
       '<p class="mn-ch-desc">' + esc(l.desc) + '</p><p class="mn-ch-meta">' + (LEVEL[l.level] || '') + ' · ' + l.stars + '</p></header>';
@@ -199,7 +206,7 @@ var Manual = (function () {
     html += escalera(P.escalera);
     html += figura(cap, cap);
     html += '<section class="mn-simple"><h3 class="mn-h mn-h-big">La idea en simple</h3>' + l.simple() + '</section>';
-    html += '<section class="mn-detail"><h3 class="mn-h mn-h-big">En detalle</h3>' + l.tutorial() + buenaPracticaTip(cap) + '</section>';
+    html += '<section class="mn-detail"><h3 class="mn-h mn-h-big">En detalle</h3>' + l.tutorial() + buenaPracticaTip(cap) + trucosManual(cap) + '</section>';
 
     // Comprobá lo que aprendiste
     var acts = [], ans = [];

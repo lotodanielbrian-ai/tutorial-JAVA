@@ -179,7 +179,7 @@ async function connect(url) {
     await shot('sin-conexion');
   }
 
-  const views = [['leccion', '#v-lesson'], ['practica', '#v-prac'], ['panel', '#v-panel'], ['repaso', '#v-review'], ['simulacro', '#v-sim'], ['pasos', '#v-steps'], ['pong', '#v-pong'], ['parcial', '#v-practico'], ['ejercicio', '#v-hints']];
+  const views = [['leccion', '#v-lesson'], ['videos', '#v-videos'], ['practica', '#v-prac'], ['panel', '#v-panel'], ['repaso', '#v-review'], ['simulacro', '#v-sim'], ['pasos', '#v-steps'], ['pong', '#v-pong'], ['parcial', '#v-practico'], ['ejercicio', '#v-hints']];
   for (const [name, hash] of views.filter(v => !onlyViews || onlyViews.includes(v[0]))) {
     await open(hash, 1280, 900);
     await result(15000);
@@ -230,6 +230,7 @@ async function connect(url) {
         ok(!!document.querySelector('a[href="manual/java-desde-cero.pdf"]'), 'se puede descargar el PDF');
         ok(document.querySelectorAll('.mn-tomo-card').length === 6, 'el estante muestra los 6 tomos');
         ok(document.querySelectorAll('.mn-guia').length === 35 && document.querySelectorAll('.mn-tip').length === 35, 'los 35 capítulos tienen guía Qué/Por qué/Para qué y buena práctica');
+        ok(document.querySelectorAll('.mn-trucos').length === 35, 'los 35 capítulos tienen bloque de trucos, atajos y versiones de Java');
         ok(!window.__errs.length, 'sin errores: ' + JSON.stringify(window.__errs));
         return out.join('\\n');
       })()`);
@@ -241,6 +242,8 @@ async function connect(url) {
     await checkManual('manual');
     await evaluate("document.getElementById('cap-7').scrollIntoView(); true");
     await shot('manual-escritorio');
+    await c.send('Page.navigate', { url: 'about:blank' });
+    await delay(150);
     await c.send('Emulation.setDeviceMetricsOverride', { width: PHONE, height: 800, deviceScaleFactor: 1, mobile: true });
     await c.send('Page.navigate', { url: `http://127.0.0.1:${port}/manual.html?m=${Date.now()}` });
     await delay(800);

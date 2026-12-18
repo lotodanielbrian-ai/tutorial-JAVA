@@ -21,6 +21,8 @@ La Fase 2 sigue el orden del segundo semestre de Programación 1. Ver [PLAN-FASE
 
 ## Qué incluye
 
+- **Videos interactivos en código (180 videos · 3 por tema):** pestaña **Videos** en las 60 lecciones con *Día a día* (estética papel cálido + widgets como Tarjeta SUBE, Kiosco, laboratorio de String y conversor Math), *Técnico en código* (trazas paso a paso + sandbox ejecutable con `JavaRun`) y *Panorama, trucos y Java hoy* (atajos de IDE, evolución Java 8→11→17→21+ y método de estudio). Incluye **botón `🔄 Rotar`** (pantalla completa horizontal/vertical con *fallback* CSS 90° adaptado a móviles como Samsung S20 FE), voz opcional con Web Speech API (0 MB), subtítulos, modo oscuro y progreso por usuario.
+- **Trucos, atajos y versiones de Java en el Manual:** ficha compacta de atajos, trucos, comparativa de versiones y qué se usa hoy incluida también en el manual web y los 8 PDFs A4.
 - **Guía 0 Conocimiento:** en las 60 lecciones explica qué estás haciendo, por qué existe, para qué sirve, un ejemplo del día a día y una buena práctica profesional, más acceso al **Capítulo 0: ¿Qué es Java?**
 - **Explicación simple e ilustrada:** escalera de cinco pasos de la vida diaria al código + **66 figuras SVG didácticas** (6 de orientación y 60/60 lecciones)
 - **Asistente offline Profe Java (`JavaBot`) + capa opcional Ollama:** disponible en la app y en el manual; responde dudas de Java, buenas prácticas, errores y analiza tu código sin dar la solución. Opcionalmente se conecta a **Ollama en tu propia PC** (`nomic-embed-text` para búsqueda semántica + modelo socrático como `qwen2.5-coder:7b`) con *fallback* automático al motor offline
@@ -72,6 +74,8 @@ Después abrí `http://127.0.0.1:8765/`. El ingreso con Google o Facebook usa el
 
 ```bash
 node tests/run.js
+node tests/videos-check.js
+node tests/qa-s20fe.js
 node tests/bot-regression.js
 node tests/sync.js
 ```

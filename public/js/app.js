@@ -364,11 +364,13 @@ function render() {
     <div class="tabs">
       <button type="button" class="tab-btn active" id="tab-simple" onclick="switchTab('simple')">🏠 Explicación Simple</button>
       <button type="button" class="tab-btn" id="tab-tut" onclick="switchTab('tut')">📖 Tutorial Técnico</button>
+      <button type="button" class="tab-btn" id="tab-vid" onclick="switchTab('vid')">🎬 Videos</button>
       <button type="button" class="tab-btn" id="tab-ex" onclick="switchTab('ex')">${exBtnLabel}</button>
       <button type="button" class="tab-btn" id="tab-prac" onclick="switchTab('prac')">🧠 Práctica</button>
     </div>
-    <div class="tab-pane active" id="pane-simple">${l.id === 1 ? '<div class="gc-ex-note"><div><strong>🧭 ¿Primera vez programando?</strong> Antes de escribir código, podés leer el <strong>Capítulo 0</strong>: qué es Java, por qué no es JavaScript y cómo funciona.</div><a class="gc-bot-btn" href="manual.html#cap-0" target="_blank" rel="noopener">📖 Abrir Capítulo 0</a></div>' : ''}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardSimple(l) : ''}${typeof Practica !== 'undefined' ? Practica.ladder(l) : ''}${lessonFigure(l)}${l.simple()}</div>
-    <div class="tab-pane" id="pane-tut">${l.tutorial()}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardTutorial(l) : ''}</div>
+    <div class="tab-pane active" id="pane-simple">${l.id === 1 ? '<div class="gc-ex-note"><div><strong>🧭 ¿Primera vez programando?</strong> Antes de escribir código, podés leer el <strong>Capítulo 0</strong>: qué es Java, por qué no es JavaScript y cómo funciona.</div><a class="gc-bot-btn" href="manual.html#cap-0" target="_blank" rel="noopener">📖 Abrir Capítulo 0</a></div>' : ''}${typeof JavaVideos !== 'undefined' ? JavaVideos.quickStrip(l) : ''}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardSimple(l) : ''}${typeof Practica !== 'undefined' ? Practica.ladder(l) : ''}${lessonFigure(l)}${l.simple()}</div>
+    <div class="tab-pane" id="pane-tut">${l.tutorial()}${typeof GuiaCero !== 'undefined' ? GuiaCero.cardTutorial(l) : ''}${typeof TrucosJava !== 'undefined' ? '<div class="gc-ex-note" style="margin-top:16px"><div><strong>⚡ ¿Querés atajos, trucos y diferencias entre Java 8, 11, 17 y 21+?</strong> Abrí la pestaña <strong>Videos</strong> para ver los 3 videos interactivos y la ficha completa del tema.</div><button type="button" class="gc-bot-btn" onclick="switchTab(\'vid\')">🎬 Abrir Videos y Trucos</button></div>' : ''}</div>
+    <div class="tab-pane" id="pane-vid">${typeof JavaVideos !== 'undefined' ? JavaVideos.buildTab(l) : ''}</div>
     <div class="tab-pane" id="pane-ex">${exPaneHtml}</div>
     <div class="tab-pane" id="pane-prac">${typeof Practica !== 'undefined' ? Practica.buildTab(l) : ''}</div>
     <div class="nav-row">
@@ -409,7 +411,8 @@ function showManual() {
 }
 
 function switchTab(t) {
-  ['simple','tut','ex','prac'].forEach(tab => {
+  if (t !== 'vid' && typeof JavaVideos !== 'undefined') JavaVideos.stop();
+  ['simple','tut','vid','ex','prac'].forEach(tab => {
     const btn = document.getElementById('tab-' + tab);
     const pane = document.getElementById('pane-' + tab);
     if (btn) btn.classList.toggle('active', t === tab);
@@ -422,6 +425,7 @@ function switchTab(t) {
 
 function goTo(idx) {
   if (idx < 0 || idx >= lessonList().length) return;
+  if (typeof JavaVideos !== 'undefined') JavaVideos.stop();
   keepDraft();
   cur = idx;
   resetExerciseHelp();
@@ -589,6 +593,10 @@ function resetCode() {
 
 // ── Autocompletado Java ────────────────────────────────────────────────
 var JAVA_SNIPPETS = [
+  { label: 'sout (atajo println)', detail: 'System.out.println("")', insert: 'System.out.println("|");' },
+  { label: 'psvm (atajo main)', detail: 'public static void main(String[] args)', insert: 'public static void main(String[] args) {\n    |\n}' },
+  { label: 'fori (atajo bucle for)', detail: 'for (int i = 0; i < n; i++)', insert: 'for (int i = 0; i < |; i++) {\n    \n}' },
+  { label: 'var (Java 10+)', detail: 'infiere el tipo local', insert: 'var | = ;' },
   { label: 'System.out.println("texto")', detail: 'imprime y baja de línea', insert: 'System.out.println("|");' },
   { label: 'System.out.print("texto")', detail: 'imprime y se queda en la línea', insert: 'System.out.print("|");' },
   { label: 'System.out.printf("")', detail: 'imprime con formato', insert: 'System.out.printf("|");' },

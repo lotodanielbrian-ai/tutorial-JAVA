@@ -18,6 +18,8 @@ jobs:
           java-version: 21
       - name: Contenido e intérprete contra el JDK
         run: node tests/run.js
+      - name: Videos en código (180) y Trucos/Versiones Java (60/60)
+        run: node tests/videos-check.js
       - name: Regresión de JavaBot (léxico, "no sé" y capa Ollama)
         run: node tests/bot-regression.js
       - name: Guardado del progreso
@@ -26,6 +28,8 @@ jobs:
         run: node tests/spring-check.js
       - name: Navegador
         run: node tests/browser.js
+      - name: QA Videos y Samsung S20 FE
+        run: node tests/qa-s20fe.js
       - name: Manual en PDF (A4, completo y 6 tomos sin errores)
         run: node tools/manual-pdf.js --all
 

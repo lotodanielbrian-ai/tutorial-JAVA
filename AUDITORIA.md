@@ -457,6 +457,41 @@ El trabajo de la segunda auditoría estuvo 17 días sin commitear ni publicar, y
 | Práctica, Pedagogía y API (`practica-5-extra.js`, `guia-cero.js`, `kiosco-api`, CI) | Un solo ejemplo cotidiano en `Explicación simple`; +8 actividades verificadas contra JDK (`StringBuilder`, `Random`, `toString()`, paso por valor, sobrecarga → 549 ítems); entidad `Producto` con `@Getter`/`@Setter`, `DataIntegrityViolationException -> 409`, cabecera `Location` con `ServletUriComponentsBuilder` en `POST 201`, pruebas JUnit/MockMvc, `docker-compose.yml` con variables `${DB_PASSWORD:-root}` y GitHub Actions en `@v5` (Node 24) |
 | Correcciones técnicas | Eliminadas afirmaciones imprecisas en Lección 18 (`new` y variables locales sin inicializar) y Lección 118 (`Dockerfile` define una imagen, no un contenedor), protegidas con guardia en `tests/run.js` |
 
+## Videos Interactivos en Código, Trucos/Versiones Java y QA Samsung S20 FE: 18 de diciembre de 2026
+
+### Qué se sumó
+
+| Área | Resultado |
+|---|---|
+| Videos en código (`videos.js`, `videos-super.js`) | 180 videos interactivos (3 por cada una de las 60 lecciones) en una nueva 5.ª pestaña `🎬 Videos` con acceso rápido desde *Explicación Simple* y *Tutorial Técnico*. Los 18 videos de Súper Básico (L1–L6) están diseñados artesanalmente con estética papel cálido (`#FFF9F0`), ilustraciones SVG, subtítulos rioplatenses y caso análogo en L6 (sin filtrar la solución literal). |
+| Interactividad y voz (`videos.js`) | Widgets en vivo (Tarjeta SUBE, Kiosco, Laboratorio de `String`, Conversor/`Math`), trazas línea por línea con memoria en vivo, sandboxes ejecutables en `JavaRun`, preguntas *"Probá vos"* clicables, voz opcional con Web Speech API (`0 MB`) + timer de respaldo y progreso visto por `uid`. |
+| Trucos, atajos y versiones Java (`trucos-java.js`) | Ficha específica para las 60/60 lecciones con atajos de IDE/abreviaturas (`psvm`, `sout`, `soutv`, `fori`, `var`, etc.), trucos, comparativa interactiva `Java 8 → 11 → 17 LTS → 21+ LTS`, *"Qué se usa hoy"* y método de estudio, integrada en la app, el manual web y los **8 PDFs A4** (`java-desde-cero.pdf` 346 págs / 645 marcadores, `java-fase-2.pdf` 221 págs / 381 marcadores, Tomos I–VI: 79, 98, 167, 63, 118 y 113 págs; `0` fuentes Type 3, `0` desbordes). |
+| Botón de rotación y móvil (`videos.js`, `main.css`) | Botón `🔄 Rotar` (`#jv-rotate-btn`) usando Screen Orientation API + Fullscreen con *fallback* automático a rotación CSS 90° (`rotated-css`), modo compacto horizontal (`800×360` y `safe-area-inset-*`) y detección en vivo de `resize`/`orientationchange`. |
+
+### Hallazgos QA corregidos (`QA-01` a `QA-09`)
+
+| ID | Problema detectado | Corrección aplicada |
+|---|---|---|
+| QA-01 | Sin botón de rotación ni layout compacto horizontal `800×360` | Botón `🔄 Rotar`, `rotated-css` 90° y media query landscape compacta con `safe-area-inset-*` |
+| QA-02 | `#java-bot-fab` solapaba el reproductor en móvil y no se ocultaba en pantalla completa | Atenuación durante reproducción móvil (`body.jv-playing`) y ocultamiento de FAB, hamburguesa y scroll de fondo en `body.jv-fullscreen-active` |
+| QA-03 | *Reproducir* no reiniciaba en `summary`, se repausaba en `quiz` respondido y *Continuar* no retomaba reproducción | `togglePlay()` reinicia al final y salta `quiz` respondido; `continueFromQuiz()` retoma reproducción automáticamente |
+| QA-04 | `cycleRate()` no reprogramaba timer/voz; `trace` repetía `scene.sub`; riesgo de corte a `0.85x` | Reprogramación en vivo, narración por `step.note` en trazas y respaldo dinámico según largo del texto |
+| QA-05 | Slider `mathconv` (L5) se destruía en cada `oninput` | Actualización directa por IDs sin reconstruir `#jv-math-range` |
+| QA-06 | `stringlab` (L4) perdía foco, ocultaba espacios iniciales y carecía de *Reset* | Actualización solo de `#jv-str-console`, comillas visibles y botón `↺ Original` |
+| QA-07 | Tarjetas apiladas bajaban el reproductor a `546 px` en S20 FE vertical y `quickStrip` no se actualizaba en vivo | Tarjetas compactas en `<= 640 px` (reproductor arranca en `488 px`), `scrollIntoView` y actualización inmediata de `X/3 vistos` + `✓` |
+| QA-08 | Contraste roto en tarjetas internas al activar modo oscuro en videos `paper` | Reglas de contraste oscuro completas para todas las tarjetas, tablas, widgets, `quiz` y `summary` |
+| QA-09 | `stop()` no limpiaba rotación ni pantalla completa al cambiar de pestaña/lección | Separación entre `pause()` (mantiene inmersivo) y `stop()` (limpia todo) |
+
+### Re-auditoría verificada
+
+- `node tests/qa-s20fe.js` (Samsung S20 FE DPR 3, vertical `360×800`, rotado 90° y horizontal `800×360` + capturas inspeccionadas visualmente): **OK: 23 verificaciones** (`errores JS = []`, subtítulos completos sin recorte `t=234, b=268, stB=297`).
+- `node tests/videos-check.js`: **OK: 3863 verificaciones** (`60/60`, `180` videos, `18` artesanales L1–L6, `10` sandboxes en `JavaRun`).
+- `node tests/run.js` (JDK `21.0.10`): **OK: 43174 verificaciones** (`337/337` iguales al JDK 21).
+- `node tests/bot-regression.js`: **OK: 62 verificaciones**.
+- `node tests/sync.js`: **OK: 51 verificaciones**.
+- `node tests/browser.js`: **OK: navegador sin fallas ni errores de JavaScript** (`360 px` exactos en todas las vistas, `videos`, `manual` y `tomo 1`).
+- `node tools/manual-pdf.js --all`: **OK: 8/8 PDFs A4** (`0` errores JS, `0` fuentes Type 3, `0` desbordes, marcadores completos).
+
 ## Cómo verificar
 
 ```bash
@@ -469,6 +504,13 @@ Para la Fase 2:
 
 ```bash
 node tests/spring-check.js
+```
+
+Para videos en código, trucos y QA en Samsung S20 FE:
+
+```bash
+node tests/videos-check.js
+node tests/qa-s20fe.js
 ```
 
 Para el sitio en un navegador real:
