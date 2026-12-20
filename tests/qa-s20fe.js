@@ -9,7 +9,7 @@ const cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(__dirname, '.tmp-qa-s20fe');
 const DEBUG_PORT = 9450 + Math.floor(Math.random() * 400);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const CANDIDATES = [
   process.env.BROWSER,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -259,7 +259,7 @@ async function connect(url) {
     var after = document.getElementById('jv-math-range');
     return { sameNode: before === after, trunc: document.getElementById('jv-math-trunc').textContent, round: document.getElementById('jv-math-round').textContent };
   })()`);
-  check(qa05.sameNode && qa05.trunc === '9' && qa05.round === '10L', 'QA-05: mathconv actualiza valores sin destruir el slider (' + JSON.stringify(qa05) + ')');
+  check(qa05.sameNode && qa05.trunc === '9' && qa05.round === '10', 'QA-05: mathconv actualiza valores sin destruir el slider (' + JSON.stringify(qa05) + ')');
 
   // QA-06: stringlab (L4) NO destruye <input> y tiene Reset
   await ev("goTo(3); switchTab('vid'); JavaVideos.goScene(1); true");

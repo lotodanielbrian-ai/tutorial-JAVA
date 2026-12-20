@@ -315,6 +315,34 @@ var AuthUI = (function () {
     return 'Error al iniciar sesión con ' + providerLabel + ': ' + (err.message || err);
   }
 
+  // En la app instalada (PWA) de iPhone la ventana emergente no abre: ahí se usa redirect
+  var POPUP_UNAVAILABLE = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'];
+
+  function iosStandalone() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return ios && standalone;
+  }
+
+  function signInWith(provider, providerLabel, quietCodes) {
+    var attempt = iosStandalone()
+      ? firebaseAuth.signInWithRedirect(provider)
+      : firebaseAuth.signInWithPopup(provider).then(function () { setStatus(''); });
+    return attempt.catch(function (err) {
+      if (err && POPUP_UNAVAILABLE.indexOf(err.code) !== -1) {
+        setStatus('Abriendo ' + providerLabel + '…');
+        return firebaseAuth.signInWithRedirect(provider);
+      }
+      throw err;
+    }).catch(function (err) {
+      console.error(err);
+      setStatus('');
+      if (quietCodes.indexOf(err.code) !== -1) return;
+      UI.alert({ title: 'No se pudo entrar con ' + providerLabel, message: authErrorMessage(providerLabel, err), icon: '🔑' });
+    });
+  }
+
   function signInGoogle() {
     if (!firebaseReady) {
       setStatus('Firebase no está configurado.');
@@ -323,14 +351,7 @@ var AuthUI = (function () {
     }
     setStatus('Abriendo Google…');
     var provider = new firebase.auth.GoogleAuthProvider();
-    firebaseAuth.signInWithPopup(provider).then(function () {
-      setStatus('');
-    }).catch(function (err) {
-      console.error(err);
-      setStatus('');
-      if (err.code === 'auth/popup-closed-by-user') return;
-      UI.alert({ title: 'No se pudo entrar con Google', message: authErrorMessage('Google', err), icon: '🔑' });
-    });
+    signInWith(provider, 'Google', ['auth/popup-closed-by-user']);
   }
 
   function signInFacebook() {
@@ -343,14 +364,7 @@ var AuthUI = (function () {
     var provider = new firebase.auth.FacebookAuthProvider();
     provider.addScope('email');
     provider.addScope('public_profile');
-    firebaseAuth.signInWithPopup(provider).then(function () {
-      setStatus('');
-    }).catch(function (err) {
-      console.error(err);
-      setStatus('');
-      if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
-      UI.alert({ title: 'No se pudo entrar con Facebook', message: authErrorMessage('Facebook', err), icon: '🔑' });
-    });
+    signInWith(provider, 'Facebook', ['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
   }
 
   function signOut() {
@@ -389,6 +403,15 @@ var AuthUI = (function () {
     }
 
     setStatus('Comprobando sesión…');
+    // Si se volvió de un inicio de sesión por redirect (app instalada), mostrar el error si lo hubo
+    if (firebaseAuth.getRedirectResult) {
+      firebaseAuth.getRedirectResult().catch(function (err) {
+        if (!err || err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+        console.error(err);
+        var label = err.credential && err.credential.providerId === 'facebook.com' ? 'Facebook' : 'Google';
+        UI.alert({ title: 'No se pudo entrar con ' + label, message: authErrorMessage(label, err), icon: '🔑' });
+      });
+    }
     firebaseAuth.onAuthStateChanged(function (u) {
       if (u) {
         afterLogin(u).finally(function () {

@@ -9,7 +9,7 @@ const cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const TMP = path.join(__dirname, '.tmp-browser');
 const DEBUG_PORT = 9300 + Math.floor(Math.random() * 500);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const CANDIDATES = [
   process.env.BROWSER,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -209,6 +209,9 @@ async function connect(url) {
         ok(document.querySelectorAll('.mn-fig svg').length >= 40, 'cada capítulo tiene su figura (' + document.querySelectorAll('.mn-fig svg').length + ')');
         ok(document.querySelectorAll('.mn-item').length > 300, 'hay actividades para comprobar (' + document.querySelectorAll('.mn-item').length + ')');
         ok(document.querySelectorAll('.mn-sol-ch').length === 30 && document.querySelectorAll('.mn-ans').length === document.querySelectorAll('.mn-item').length, 'cada actividad y cada desafío tienen su respuesta');
+        const letters = Array.from(document.querySelectorAll('.mn-ans > div > strong:first-child')).map(s => s.textContent.trim()).filter(t => /^[a-z]\\)$/.test(t));
+        const firstShare = letters.filter(t => t === 'a)').length / Math.max(1, letters.length);
+        ok(letters.length > 60 && firstShare < 0.4, 'las respuestas de opción múltiple no son casi todas a) (' + letters.filter(t => t === 'a)').length + '/' + letters.length + ')');
         const toc = Array.from(document.querySelectorAll('.mn-toc a')).filter(a => !document.getElementById(a.getAttribute('href').slice(1)));
         ok(!toc.length, 'cada entrada del índice lleva a su sección');
         const block = document.querySelector('#cap-1 .mn-runnable');
@@ -234,7 +237,8 @@ async function connect(url) {
         ok(!window.__errs.length, 'sin errores: ' + JSON.stringify(window.__errs));
         return out.join('\\n');
       })()`);
-      report(r + '\nerrores JS: []');
+      // Si el script de comprobación no corre, evaluate devuelve undefined: eso también es una falla
+      report((typeof r === 'string' && r ? r : 'FALLA manual: el script de comprobación no devolvió resultados (' + r + ')') + '\nerrores JS: []');
     };
     await open('', 1280, 900);
     await c.send('Page.navigate', { url: `http://127.0.0.1:${port}/manual.html` });
@@ -273,6 +277,52 @@ async function connect(url) {
     const tomo5 = await evaluate(`(() => ({ caps: document.querySelectorAll('.mn-chapter').length, guia: document.querySelectorAll('.mn-guia').length, figs: document.querySelectorAll('.mn-fig svg').length, bot: !!document.getElementById('java-bot-fab'), http: document.querySelectorAll('.mn-item').length, errs: window.__errs.slice() }))()`);
     console.log((tomo5.caps === 13 && tomo5.guia === 13 && tomo5.figs >= 6 && tomo5.bot && tomo5.http > 50 && !tomo5.errs.length ? 'ok    ' : 'FALLA ') + 'tomo 5 (Fase 2): caps=' + tomo5.caps + ' guias=' + tomo5.guia + ' figs=' + tomo5.figs + ' bot=' + tomo5.bot + ' items=' + tomo5.http + ' errores=' + JSON.stringify(tomo5.errs));
     if (tomo5.caps !== 13 || tomo5.guia !== 13 || tomo5.figs < 6 || !tomo5.bot || tomo5.http <= 50 || tomo5.errs.length) failed++;
+  }
+
+  // App instalable (PWA): instalable, service worker listo y sin red abre desde la caché.
+  // Va al final porque apaga el servidor local para simular que no hay conexión.
+  if (!onlyViews || onlyViews.includes('pwa')) {
+    const line = (cond, msg) => { console.log((cond ? 'ok    ' : 'FALLA ') + 'pwa: ' + msg); if (!cond) failed++; };
+    await c.send('Page.addScriptToEvaluateOnNewDocument', { source: "if (!window.__errs) { window.__errs = []; addEventListener('error', function (e) { __errs.push(e.message + ' @' + e.lineno); }); }" });
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await c.send('Page.navigate', { url: `http://127.0.0.1:${port}/manual.html?pwa=1` });
+    await delay(800);
+    for (let i = 0; i < 40 && await evaluate("document.documentElement.getAttribute('data-ready')") !== '1'; i++) await delay(250);
+    const inst = await c.send('Page.getInstallabilityErrors');
+    const errs = (inst.result && inst.result.installabilityErrors || []).map(e => e.errorId);
+    line(inst.result && !errs.length, 'el navegador la considera instalable (errores: ' + JSON.stringify(errs) + ')');
+    const swOk = await evaluate(`Promise.race([navigator.serviceWorker.ready.then(r => !!r.active), new Promise(r => setTimeout(() => r(false), 15000))])`);
+    line(swOk === true, 'el service worker queda activo');
+    let cached = 0;
+    for (let i = 0; i < 60; i++) {
+      cached = await evaluate(`caches.keys().then(ks => { const k = ks.find(x => x.indexOf('java-inpro-shell-') === 0); return k ? caches.open(k).then(cc => cc.keys()).then(r => r.length) : 0; })`);
+      if (cached >= 40) break;
+      await delay(250);
+    }
+    line(cached >= 40, 'el shell quedó guardado para usar sin red (' + cached + ' archivos)');
+
+    // Sin red: se apaga el servidor y se recarga
+    server.close();
+    if (server.closeAllConnections) server.closeAllConnections();
+    await delay(300);
+    await c.send('Page.navigate', { url: `http://127.0.0.1:${port}/manual.html?sinred=1` });
+    await delay(800);
+    for (let i = 0; i < 40 && await evaluate("document.documentElement.getAttribute('data-ready')") !== '1'; i++) await delay(250);
+    const off = await evaluate(`(async () => {
+      const caps = document.querySelectorAll('.mn-chapter').length;
+      const block = document.querySelector('#cap-1 .mn-runnable');
+      if (block) block.querySelector('[data-act="run"]').click();
+      await new Promise(r => setTimeout(r, 600));
+      const out = block && block.querySelector('.mn-result') ? block.querySelector('.mn-result').textContent : '';
+      return { caps, ran: /Hola/.test(out), errs: (window.__errs || []).slice() };
+    })()`);
+    line(off && off.caps === 36, 'sin red, el manual abre desde la caché (' + (off && off.caps) + ' capítulos)');
+    line(off && off.ran, 'sin red, un ejemplo se ejecuta con JavaRun');
+    line(off && !off.errs.length, 'sin red, sin errores de JavaScript: ' + JSON.stringify(off && off.errs));
+    await c.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?sinred=1` });
+    await delay(1500);
+    const home = await evaluate(`({ gate: !!document.getElementById('login-gate'), title: document.title })`);
+    line(home && home.gate, 'sin red, la app abre su pantalla de inicio (' + (home && home.title) + ')');
   }
 
   c.close();

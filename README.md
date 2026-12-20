@@ -71,6 +71,18 @@ py -m http.server 8765 --directory public
 
 Después abrí `http://127.0.0.1:8765/`. El ingreso con Google o Facebook usa el proyecto Firebase que ya está en producción.
 
+## Instalarlo como app
+
+El curso se puede instalar como una app, con su ícono y su propia ventana. Conviene instalarlo desde [java-inpro-tutorial.firebaseapp.com](https://java-inpro-tutorial.firebaseapp.com/): en iPhone, el ingreso con Google es más confiable desde ese dominio.
+
+| Dónde | Cómo |
+|---|---|
+| Android (Chrome) | Botón **📲 Instalar la app**, o menú ⋮ → *Instalar aplicación* |
+| iPhone o iPad (Safari) | Compartir (el cuadrado con la flecha) → *Agregar a inicio*. El botón 📲 explica los pasos |
+| PC (Edge o Chrome) | Botón **📲 Instalar la app**, o el ícono de instalar en la barra de direcciones |
+
+**Sin conexión** se pueden leer las lecciones y el manual web, ejecutar código y practicar. El progreso se guarda en el dispositivo y se sube a la nube cuando vuelve la conexión. Los PDF se descargan recién cuando se abren. Para entrar por primera vez hace falta conexión.
+
 ## Pruebas
 
 ```bash

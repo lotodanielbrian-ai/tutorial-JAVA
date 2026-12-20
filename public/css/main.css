@@ -1089,3 +1089,16 @@ body.jv-fullscreen-active .mobile-hamburger{display:none!important}
   .rs-btn{flex:1 1 130px;text-align:center}
 }
 @media print{.rs-card{display:none!important}}
+
+/* ── App instalable (PWA) ── */
+.pwa-install-btn[hidden]{display:none!important}
+.sb-install{display:block;width:100%;margin:8px 0 0;padding:6px 10px;font-size:12px;background:var(--java-bg);color:var(--java);border:1px solid var(--java-b)}
+.login-gate-install{display:block;width:100%;margin-top:12px;padding:10px 14px;border-radius:var(--r);border:1px dashed var(--java-b);background:transparent;color:var(--java);font:inherit;font-size:14px;cursor:pointer}
+.login-gate-install:hover{background:var(--java-bg)}
+/* Con el menú móvil abierto, el botón flotante del Profe Java tapaba los botones del pie del menú */
+@media(max-width:860px){body:has(.sidebar.open) #java-bot-fab{visibility:hidden}}
+@media (display-mode: standalone){
+  .mobile-hamburger{top:calc(10px + env(safe-area-inset-top))}
+  .sb-head{padding-top:calc(20px + env(safe-area-inset-top))}
+  .login-gate{padding-top:env(safe-area-inset-top)}
+}

@@ -26,6 +26,8 @@ jobs:
         run: node tests/bot-regression.js
       - name: Guardado del progreso
         run: node tests/sync.js
+      - name: App instalable (manifest, íconos y service worker)
+        run: node tests/pwa-check.js
       - name: Spring, SQL y la API real
         run: node tests/spring-check.js
       - name: Navegador

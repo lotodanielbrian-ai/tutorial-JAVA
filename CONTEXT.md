@@ -11,6 +11,8 @@ Sitio estático en Firebase Hosting, sin paso de compilación: HTML, CSS y JavaS
 | Archivo | Responsabilidad |
 |---|---|
 | `public/index.html` | Esqueleto, certificado y overlays |
+| `public/manifest.webmanifest` · `public/sw.js` · `public/js/pwa.js` | App instalable (PWA). `sw.js`: primero la red y, sin conexión, la copia guardada del shell (`PRECACHE`); el SDK de Firebase y las fuentes se sirven de la caché y se actualizan por detrás; no toca PDFs, `/__/`, Firestore ni Auth. `pwa.js`: registra el SW (no en `?print=1`) y maneja los botones `.pwa-install-btn` (aviso nativo en Chrome/Edge/Android, pasos en iPhone) |
+| `public/icons/` · `tools/pwa-icons.js` | Ícono propio en `icon.svg`; el script genera los 4 PNG con Edge o Chrome. Los PNG se versionan: correrlo solo si cambia el SVG |
 | `public/js/ui.js` | `UI.confirm` y `UI.alert`: diálogos propios. No usar `confirm()` ni `alert()` del navegador (la prueba de navegador falla si aparecen) |
 | `public/manual.html` | El libro "Java desde cero" (edición completa Fase 1, edición completa Fase 2 `?fase=2` o por Tomo `?tomo=1..6`): se arma con `LESSONS`, `LESSONS_F2`, `PRACTICA`, `GuiaCero`, `manual-contenido.js` (capítulo 0, partes, tomos, apéndices F1 y F2), `manual-figuras.js` (66 figuras SVG) y `bot.js`. Lo arma `manual.js` |
 | `public/css/manual.css` · `manual-print.css` | El libro en pantalla (oscuro, interactivo, con botón de vista hoja A4) y en hojas A4 (claro, con índice paginado) |
@@ -41,6 +43,7 @@ Sitio estático en Firebase Hosting, sin paso de compilación: HTML, CSS y JavaS
 | `tests/repaso-check.js` | Verifica `RepasoEspiral` en las 60 lecciones (espiral acumulativa, puentes entre tramos y HTML balanceado) |
 | `tests/qa-s20fe.js` | Auditoría QA en Edge/Chrome sobre Samsung Galaxy S20 FE (`360×800` vertical, rotación 90° con botón y `800×360` horizontal DPR 3) + verificación de `QA-01` a `QA-09` |
 | `tests/bot-regression.js` | Regresión de `JavaBot`: 50 casos positivos, casos negativos ("sin ficha"), memoria por faceta, tipeos y capa Ollama |
+| `tests/pwa-check.js` | Manifest, tamaños de los íconos y que todo JS/CSS de `index.html` y `manual.html` esté en `PRECACHE`. `tests/browser.js` (vista `pwa`) comprueba que sea instalable y que abra sin red, con el servidor apagado |
 | `tests/sync.js` | Guardado contra un Firestore simulado: carga fallida, dos pestañas, reiniciar en varios navegadores y ranking sin emails |
 | `tests/spring-check.js` | Compila fragmentos con Spring, ejecuta SQL en H2 y compara `ApiLab` con la API real |
 | `tests/browser.js` | Prueba en Edge o Chrome con Firebase simulado, y mide cada pantalla a 360 px. El guion está en `tests/browser-scenario.js` |
@@ -98,6 +101,8 @@ Aprobar exige **dos** cosas: que la consola coincida y que se haya usado el conc
 - `level`: `super`, `basico`, `inter`, `avanzado`, `examen` o `entrevista`.
 - La última pista de un ejercicio es la solución, dentro de un `cb(...)`. Las pruebas la extraen y la compilan. **Nunca llega sola:** `app.js` separa lo que hay antes de "La solución" como pista, agrega la estructura con `Practica.skeleton` y ofrece la solución aparte después de 3 fallos. Pedirla agrega el ejercicio al repaso.
 - `stdin` es la entrada que el emulador le entrega a `Scanner`.
+- `variants` (opcional): casos extra, `[{ set: { nota: 95 }, stdin?, expected }]`. Si el caso principal aprueba, `localValidate` cambia el valor inicial de esa variable (solo si está declarada con un literal; si no, la variante se omite) o la entrada, y exige la salida de la variante. Evita que una condición cualquiera o la salida escrita a mano aprueben. `tests/run.js` verifica cada `expected` con el JDK sobre la solución oficial. Hoy lo usan L7 a L10.
+- Las opciones de opción múltiple se guardan con la correcta casi siempre primera. Por eso **toda pantalla que las muestre tiene que mezclarlas**: la Práctica y los cuestionarios al azar, y el repaso en espiral, los videos y el manual con una semilla fija (mismo orden en cada repintado y en cada PDF).
 
 ## Estructura de la práctica
 
@@ -165,6 +170,8 @@ Los simulacros solo usan actividades con corrección objetiva: ni `short`, que v
 - **Repositorio público:** nada de `material/`, salvo su README. Ni videos, ni transcripciones, ni PDF del instituto.
 - **Reglas y sitio se publican juntos.** Si cambiás el puntaje máximo (`MAX_TOTAL` en `ranking.js`), actualizá `validRanking()`.
 - **Nada de progreso en claves globales de `localStorage`**: siempre por `uid`, para que dos cuentas no se mezclen.
+- **Un JS o CSS nuevo en `index.html` o `manual.html` va también en `PRECACHE` de `public/sw.js`, y se sube `VERSION`.** Si no, sin conexión la app abre sin ese archivo. `tests/pwa-check.js` falla si falta.
+- **Login en la app instalada:** primero ventana emergente; si el navegador la bloquea (iPhone en modo app), `signInWithRedirect`. El redirect es confiable en Safari cuando la app se instala desde el dominio de `authDomain` (`java-inpro-tutorial.firebaseapp.com`).
 - **UTF-8 siempre.** El contenido tiene acentos y emojis.
 - **Mapas en `javarun.js`:** creá los diccionarios con `dict()`. Con un objeto común, `toString` parece una clave existente.
 - **No tocar `@media print` sin probar la impresión** del manual y del certificado.
@@ -205,6 +212,8 @@ node tests/repaso-check.js                         # cobertura de RepasoEspiral 
 node tests/qa-s20fe.js                             # QA en Samsung S20 FE (vertical, rotado, horizontal)
 node tests/bot-regression.js                       # regresión de JavaBot (positivos, "no sé" y Ollama)
 node tests/sync.js                                 # guardado del progreso: solo Node
+node tests/pwa-check.js                            # app instalable: manifest, íconos y service worker
+node tools/pwa-icons.js                            # regenera los PNG de public/icons desde icon.svg
 node tools/manual-pdf.js --all                     # los 8 PDFs A4 (completo F1/F2 + 6 tomos): requiere Edge o Chrome
 node tests/spring-check.js                         # Spring, SQL y API real: requiere además Maven
 node tests/browser.js                              # navegador real: requiere Edge o Chrome
