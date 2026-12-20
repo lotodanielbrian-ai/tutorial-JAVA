@@ -34,9 +34,9 @@ var TrucosJava = (function () {
           note: 'Podés ejecutar un solo archivo directo sin correr javac antes (Single-File Source Launch).'
         },
         {
-          ver: 'Java 21+ / 25',
+          ver: 'Java 25',
           code: 'void main() {\n  IO.println("Hola");\n}',
-          note: 'Sintaxis simplificada (preview en 21, estándar en 25) pensada para aprender sin tanto ruido inicial.'
+          note: 'Sintaxis simplificada, estándar desde Java 25 y pensada para aprender sin tanto ruido inicial. En Java 21 era una vista previa (--enable-preview) y se escribía con System.out.println: la clase IO llegó en Java 23 (preview) y quedó fija en la 25.'
         }
       ],
       hoy: 'En empresas sigue dominando public static void main (sobre todo en apps Spring Boot y Java 17/21 LTS), mientras que java Archivo.java se usa mucho para probar scripts rápidos.',
@@ -509,7 +509,7 @@ var TrucosJava = (function () {
         {
           ver: 'Java 8',
           code: 'public class Punto {\n  private final int x, y;\n  // + constructor, getters, equals, hashCode, toString...\n}',
-          note: 'Hasta Java 14, crear una clase solo para datos llevaba 40–60 líneas repetitivas.'
+          note: 'Hasta Java 15, crear una clase solo para datos llevaba 40–60 líneas repetitivas (record es estándar desde Java 16).'
         },
         {
           ver: 'Java 17/21 LTS',
@@ -615,9 +615,9 @@ var TrucosJava = (function () {
           note: 'Para usar un método exclusivo del hijo hacía falta cast manual.'
         },
         {
-          ver: 'Java 17/21 LTS',
-          code: 'switch (forma) {\n  case Circulo c -> Math.PI * c.r() * c.r();\n  case Rectangulo r -> r.w() * r.h();\n}',
-          note: 'Polimorfismo clásico + pattern matching exhaustivo en switch.'
+          ver: 'Java 21 LTS',
+          code: 'double area = switch (forma) {\n  case Circulo c -> Math.PI * c.r() * c.r();\n  case Rectangulo r -> r.w() * r.h();\n};',
+          note: 'Pattern matching en switch (estándar desde Java 21; en 17 era vista previa): como expresión, devuelve el área. Con una interfaz sealed, el compilador exige cubrir todos los casos.'
         }
       ],
       hoy: 'Polimorfismo mediante interfaces + inyección de dependencias es el corazón de Spring Boot y de los plugins intercambiables.',

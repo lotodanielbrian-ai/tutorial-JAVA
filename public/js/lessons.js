@@ -655,6 +655,7 @@ String resultado = (edad >= 18) ? "Mayor" : "Menor";
   exercise: {
     desc: 'Con nota=75, imprimí la nota y su categoría (≥90 Excelente · ≥75 Bueno · ≥60 Regular · <60 Insuficiente).',
     expected: 'Nota: 75\nCategoría: Bueno',
+    variants: [{ set: { nota: 95 }, expected: 'Nota: 95\nCategoría: Excelente' }, { set: { nota: 60 }, expected: 'Nota: 60\nCategoría: Regular' }, { set: { nota: 40 }, expected: 'Nota: 40\nCategoría: Insuficiente' }],
     starter: `public class Main {
     public static void main(String[] args) {
         int nota = 75;
@@ -763,6 +764,7 @@ ${ann('tip','💡','Podés agrupar cases sin break para que compartan el mismo b
   exercise: {
     desc: 'Con int dia = 3, imprimí el nombre del día (1=Lunes...7=Domingo). Si no es 1-7, imprimí "Día inválido".',
     expected: 'Día 3: Miércoles',
+    variants: [{ set: { dia: 7 }, expected: 'Día 7: Domingo' }, { set: { dia: 9 }, expected: 'Día inválido' }],
     starter: `public class Main {
     public static void main(String[] args) {
         int dia = 3;
@@ -846,6 +848,7 @@ ${ann('tip','💡','Con <code>&&</code> si la primera es false, la segunda ni se
   exercise: {
     desc: 'Con edad=20 y tieneLicencia=true, determiná si puede manejar (edad≥18 Y licencia).',
     expected: 'Puede manejar: true',
+    variants: [{ set: { edad: 16 }, expected: 'Puede manejar: false' }, { set: { tieneLicencia: false }, expected: 'Puede manejar: false' }],
     starter: `public class Main {
     public static void main(String[] args) {
         int edad = 20;
@@ -942,6 +945,7 @@ scanner.close();`)}
   exercise: {
     desc: 'Leé el nombre y la edad con Scanner e imprimí el saludo. El emulador escribe por vos la entrada simulada, como si alguien tipeara esos dos datos.',
     expected: 'Hola María, tenés 22 años.',
+    variants: [{ stdin: ['Juan', '30'], expected: 'Hola Juan, tenés 30 años.' }],
     stdin: ['María', '22'],
     starter: `import java.util.Scanner;
 

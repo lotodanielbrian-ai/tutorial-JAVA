@@ -61,6 +61,52 @@ var RepasoEspiral = (function () {
     return (sp > max * 0.6 ? cut.slice(0, sp) : cut).trim() + '…';
   }
 
+  // Mezcla determinista (mismo algoritmo que manual.js): el orden queda fijo entre repintados
+  function seeded(seedText) {
+    var h = 2166136261;
+    for (var i = 0; i < seedText.length; i++) { h ^= seedText.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  }
+
+  // Reordena las opciones y reubica la respuesta. Verdadero/Falso queda en su orden natural.
+  function permuteQuestion(q, seed) {
+    if (!q || !Array.isArray(q.options) || q.options.length < 2) return q;
+    if (q.options.length === 2 && q.options[0] === 'Verdadero' && q.options[1] === 'Falso') return q;
+    var rnd = seeded(String(seed));
+    var order = q.options.map(function (o, i) { return i; });
+    for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
+    var out = {};
+    for (var k in q) if (Object.prototype.hasOwnProperty.call(q, k)) out[k] = q[k];
+    out.options = order.map(function (oi) { return q.options[oi]; });
+    out.answer = order.indexOf(q.answer);
+    return out;
+  }
+
+  // Distractores creíbles para la pregunta de respaldo: la idea de otras lecciones cercanas
+  function fallbackDistractors(lessonId, count) {
+    var found = findGroupOfLesson(lessonId);
+    var near = [];
+    if (found) {
+      var ids = found.group.ids;
+      var pos = found.index;
+      for (var d = 1; d < ids.length && near.length < ids.length; d++) {
+        if (pos - d >= 0) near.push(ids[pos - d]);
+        if (pos + d < ids.length) near.push(ids[pos + d]);
+      }
+    }
+    // Si el tramo no alcanza, se completa con las lecciones vecinas por número
+    for (var off = 1; off < 40 && near.length < count + 6; off++) {
+      [lessonId - off, lessonId + off].forEach(function (x) { if (near.indexOf(x) === -1 && findLesson(x)) near.push(x); });
+    }
+    var out = [];
+    for (var i = 0; i < near.length && out.length < count; i++) {
+      var g = (typeof GuiaCero !== 'undefined' && GuiaCero.get) ? GuiaCero.get(near[i]) : null;
+      var text = g && g.que ? shortText(g.que, 95) : '';
+      if (text && out.indexOf(text) === -1) out.push(text);
+    }
+    return out;
+  }
+
   function currentUid() {
     try {
       if (typeof AuthUI !== 'undefined' && AuthUI.user && AuthUI.user()) {
@@ -200,24 +246,24 @@ var RepasoEspiral = (function () {
 
     if (!pool.length) {
       var g = (typeof GuiaCero !== 'undefined' && GuiaCero.get) ? GuiaCero.get(prevId) : null;
-      pool.push({
-        sourceId: prevId,
-        sourceTitle: title,
-        prompt: 'Repaso de ' + title + ': ¿cuál es su idea principal?',
-        code: '',
-        options: [
-          g ? shortText(g.que, 95) : 'Aplicar el concepto principal de ' + title + ' en un programa Java.',
-          'Sirve solo para cambiar el fondo del navegador.',
-          'Reemplaza completamente al compilador javac.',
-          'No se utiliza en proyectos reales.'
-        ],
-        answer: 0,
-        explain: g ? stripHtml(g.paraque || g.que) : 'Recordá el objetivo central de ' + title + ' antes de seguir.'
-      });
+      var right = g ? shortText(g.que, 95) : 'Aplicar el concepto principal de ' + title + ' en un programa Java.';
+      var others = fallbackDistractors(Number(prevId), 3).filter(function (t) { return t !== right; });
+      if (others.length >= 2) {
+        pool.push({
+          sourceId: prevId,
+          sourceTitle: title,
+          prompt: 'Repaso de ' + title + ': ¿cuál de estas ideas describe ese tema?',
+          code: '',
+          options: [right].concat(others.slice(0, 3)),
+          answer: 0,
+          explain: g ? stripHtml(g.paraque || g.que) : 'Recordá el objetivo central de ' + title + ' antes de seguir.'
+        });
+      }
     }
+    if (!pool.length) return null;
 
     var idx = Math.abs(Number(round) || 0) % pool.length;
-    return pool[idx];
+    return permuteQuestion(pool[idx], prevId + ':' + round + ':' + idx);
   }
 
   function planFor(lesson, round) {
@@ -249,7 +295,7 @@ var RepasoEspiral = (function () {
         groupLabel: group.label,
         prevGroupLabel: prevGroup.label,
         prevIds: tail,
-        questions: qIds.map(function (pid, k) { return pickQuestion(pid, r + (k === 1 && qIds[0] === qIds[1] ? 1 : 0)); })
+        questions: qIds.map(function (pid, k) { return pickQuestion(pid, r + (k === 1 && qIds[0] === qIds[1] ? 1 : 0)); }).filter(Boolean)
       };
     }
 
@@ -281,8 +327,13 @@ var RepasoEspiral = (function () {
       groupLabel: group.label,
       prevGroupLabel: group.label,
       prevIds: prevIds,
-      questions: chosen.map(function (pid) { return pickQuestion(pid, r); })
+      questions: chosen.map(function (pid) { return pickQuestion(pid, r); }).filter(Boolean)
     };
+  }
+
+  function planForSafe(lesson, round) {
+    var p = planFor(lesson, round);
+    return p && p.questions.length ? p : null;
   }
 
   function scoreNow() {
@@ -391,7 +442,7 @@ var RepasoEspiral = (function () {
 
   function card(lesson) {
     if (!lesson) return '';
-    var plan = planFor(lesson, 0);
+    var plan = planForSafe(lesson, 0);
     if (!plan) return '';
     var saved = getDone(lesson.id);
     if (state.lessonId !== lesson.id) {
@@ -406,7 +457,7 @@ var RepasoEspiral = (function () {
       state.open = !saved;
     } else {
       state.lessonObj = lesson;
-      state.plan = planFor(lesson, state.round);
+      state.plan = planForSafe(lesson, state.round) || plan;
     }
     return '<section class="rs-card' + (saved && !state.open ? ' is-done' : '') + '" id="rs-card" aria-label="Repaso en espiral">' + renderInnerHtml() + '</section>';
   }
@@ -437,6 +488,8 @@ var RepasoEspiral = (function () {
 
   function answer(optIdx) {
     if (!state.plan || state.finished) return;
+    // Una vez vista la corrección, la respuesta queda fija: "Otra tanda" permite reintentar
+    if (state.answers[state.qIdx] !== undefined) return;
     state.answers[state.qIdx] = optIdx;
     paint();
   }
@@ -456,7 +509,7 @@ var RepasoEspiral = (function () {
   function nextRound() {
     if (!state.lessonObj) return;
     state.round++;
-    state.plan = planFor(state.lessonObj, state.round);
+    state.plan = planForSafe(state.lessonObj, state.round) || state.plan;
     state.qIdx = 0;
     state.answers = {};
     state.finished = false;
@@ -475,7 +528,7 @@ var RepasoEspiral = (function () {
 
   return {
     GROUPS: GROUPS,
-    planFor: planFor,
+    planFor: planForSafe,
     card: card,
     toggle: toggle,
     toggleChip: toggleChip,

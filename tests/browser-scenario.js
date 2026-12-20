@@ -101,6 +101,9 @@
     ok(!done.has(7), 'L7 sin if no se aprueba');
     setEd('public class Main {\n  public static void main(String[] a) {\n    int nota = 75;\n    System.out.println("Nota: " + nota);\n    if (nota >= 90) { System.out.println("Categoría: Excelente"); }\n    else if (nota >= 75) { System.out.println("Categoría: Bueno"); }\n    else { System.out.println("Categoría: Regular"); }\n  }\n}');
     runCode(); await wait(500);
+    ok(!done.has(7) && q('#out-area').textContent.indexOf('nota = 40') !== -1, 'L7 sin la rama Insuficiente: la variante nota = 40 lo detecta');
+    setEd('public class Main {\n  public static void main(String[] a) {\n    int nota = 75;\n    System.out.println("Nota: " + nota);\n    if (nota >= 90) { System.out.println("Categoría: Excelente"); }\n    else if (nota >= 75) { System.out.println("Categoría: Bueno"); }\n    else if (nota >= 60) { System.out.println("Categoría: Regular"); }\n    else { System.out.println("Categoría: Insuficiente"); }\n  }\n}');
+    runCode(); await wait(500);
     ok(done.has(7), 'L7 con if se aprueba');
     ok(!!q('.box-ok'), 'muestra Correcto');
 
@@ -171,6 +174,8 @@
     ok(!q('#pane-ex .quiz-option.correct'), 'al reprobar no se marca la correcta');
     ok(q('#pane-ex .quiz-option input').disabled === true, 'runQuiz deshabilita los inputs radio');
     ok(qa('#pane-ex .quiz-why').length === quiz14.length, 'cada error trae su explicación');
+    runQuiz(14);
+    ok(qa('#pane-ex .quiz-why').length === quiz14.length && q('#quiz-verify-14').disabled, 'un segundo clic en Verificar no repite el intento ni las explicaciones');
     retryQuiz(14);
     ok(!q('#pane-ex .quiz-why') && !done.has(14), 'reintentar limpia la pantalla');
     goTo(13);
@@ -547,8 +552,11 @@
     q('#jv-sube-pay').click();
     ok(q('#jv-sube-val').textContent.indexOf('1250.00') !== -1, 'pagar pasaje en el widget SUBE actualiza saldo en vivo');
     JavaVideos.goScene(7);
-    qa('.jv-qopt')[0].click();
+    var jvQuiz = JavaVideos.forLesson(LESSONS[1])[0].scenes[7];
+    qa('.jv-qopt')[jvQuiz.answer].click();
     ok(!!q('.jv-quiz-fb.ok'), 'responder "Probá vos" en el video muestra feedback inmediato');
+    qa('.jv-qopt')[(jvQuiz.answer + 1) % jvQuiz.options.length].click();
+    ok(!!q('.jv-quiz-fb.ok'), 'después de la corrección, otra opción no cambia la respuesta del video');
     JavaVideos.select('tecnico');
     JavaVideos.goScene(1);
     q('#jv-sb-run').click();

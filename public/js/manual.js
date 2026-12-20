@@ -117,8 +117,10 @@ var Manual = (function () {
     var q = '', a = '';
     switch (it.t) {
       case 'mc':
-        q = it.q + (it.code ? codeBox(it.code) : '') + '<ol class="mn-opts">' + it.o.map(function (o, i) { return '<li><span>' + LETTERS[i] + ')</span> ' + o + '</li>'; }).join('') + '</ol>';
-        a = '<strong>' + LETTERS[it.a] + ')</strong> ' + it.o[it.a];
+        // Opciones mezcladas con semilla fija: en los datos la correcta suele ser la primera
+        var ord = shuffled(it.o.map(function (o, i) { return i; }), 'mc:' + key);
+        q = it.q + (it.code ? codeBox(it.code) : '') + '<ol class="mn-opts">' + ord.map(function (oi, i) { return '<li><span>' + LETTERS[i] + ')</span> ' + it.o[oi] + '</li>'; }).join('') + '</ol>';
+        a = '<strong>' + LETTERS[ord.indexOf(it.a)] + ')</strong> ' + it.o[it.a];
         break;
       case 'tf':
         q = it.q + (it.code ? codeBox(it.code) : '') + '<p class="mn-tf">Verdadero ☐ &nbsp;&nbsp; Falso ☐</p>';

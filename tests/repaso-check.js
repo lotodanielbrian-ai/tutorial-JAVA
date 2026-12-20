@@ -96,6 +96,39 @@ check(RepasoEspiral.planFor(byId.get(29), 0).questions.length === 5, 'L29 acota 
 check(eq(RepasoEspiral.planFor(byId.get(102), 0).prevIds, [101]), 'L102 repasa [101]');
 check(eq(RepasoEspiral.planFor(byId.get(104), 0).prevIds, [101, 102, 103]), 'L104 repasa [101,102,103]');
 
+// 4. Cuarta auditoría: las opciones se mezclan, sin distractores absurdos y sin cambiar la respuesta
+let mcTotal = 0, mcFirst = 0;
+const ABSURD = /fondo del navegador|color del editor|borrar archivos|Reemplaza completamente al compilador/;
+for (const l of ALL) {
+  for (let round = 0; round < 4; round++) {
+    const p = RepasoEspiral.planFor(l, round);
+    if (!p) continue;
+    const again = RepasoEspiral.planFor(l, round);
+    check(JSON.stringify(p.questions) === JSON.stringify(again.questions), 'L' + l.id + ' round ' + round + ': el orden de opciones es estable entre repintados');
+    for (const q of p.questions) {
+      check(!q.options.some(o => ABSURD.test(o)), 'L' + l.id + ': sin distractores absurdos en "' + q.prompt.slice(0, 50) + '"');
+      if (q.options.length === 2 && q.options[0] === 'Verdadero') continue;
+      mcTotal++;
+      if (q.answer === 0) mcFirst++;
+    }
+  }
+}
+check(mcTotal > 100 && mcFirst / mcTotal < 0.4, 'la correcta en la posición 0 es menos del 40% (' + mcFirst + '/' + mcTotal + ')');
+
+{
+  const l = byId.get(3);
+  RepasoEspiral.resetSession();
+  const p = RepasoEspiral.planFor(l, 0);
+  const q = p.questions[0];
+  const wrong = q.answer === 0 ? 1 : 0;
+  RepasoEspiral.card(l);
+  RepasoEspiral.answer(wrong);
+  RepasoEspiral.answer(q.answer);
+  const html = RepasoEspiral.card(l);
+  check(/rs-opt wrong/.test(html) && /rs-fb bad/.test(html), 'después de ver la corrección, otra opción no cambia la respuesta');
+  RepasoEspiral.resetSession();
+}
+
 if (fail) {
   console.error('\nFALLARON ' + fail + ' de ' + (ok + fail) + ' verificaciones');
   process.exit(1);

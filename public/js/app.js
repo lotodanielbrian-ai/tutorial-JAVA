@@ -836,7 +836,7 @@ function buildQuiz(l) {
     html += '</div>';
   }
   html += '<div style="text-align:center;margin-top:16px">' +
-    '<button type="button" class="run-btn" onclick="runQuiz(' + l.id + ')" style="display:inline-flex">✅ Verificar respuestas</button>' +
+    '<button type="button" class="run-btn" id="quiz-verify-' + l.id + '" onclick="runQuiz(' + l.id + ')" style="display:inline-flex">✅ Verificar respuestas</button>' +
     '</div><div id="quiz-result-' + l.id + '" style="margin-top:16px"></div></div>';
   return html;
 }
@@ -857,10 +857,14 @@ function runQuiz(lid) {
   var correct = 0;
   var total = l.quiz.questions.length;
   var resultDiv = document.getElementById('quiz-result-' + lid);
+  var verifyBtn = document.getElementById('quiz-verify-' + lid);
+  // Un solo envío por intento: otro clic duplicaría las explicaciones y sumaría un intento en el historial
+  if (verifyBtn && verifyBtn.disabled) return;
   if (Object.keys(_quizAnswers[lid] || {}).length < total) {
     resultDiv.innerHTML = '<div class="quiz-score fail">Te faltan preguntas por responder.</div>';
     return;
   }
+  if (verifyBtn) verifyBtn.disabled = true;
   var questionsDiv = document.querySelectorAll('#pane-ex .quiz-question');
   l.quiz.questions.forEach(function (q, qi) { if (_quizAnswers[lid][qi] === q.correct) correct++; });
   var pct = Math.round(correct / total * 100);

@@ -130,6 +130,29 @@ for (const l of ALL) {
 check(totalVideos === 180, 'total de videos = 180 (' + totalVideos + ')');
 check(runnableTested >= 6, 'se probaron al menos 6 sandboxes ejecutables (' + runnableTested + ')');
 
+// 3b. Cuarta auditoría: opciones mezcladas, estables, sin distractores absurdos y respuesta fija
+{
+  let qTotal = 0, qFirst = 0;
+  const ABSURD = /color del editor|borrar archivos|fondo del navegador|No se usa en aplicaciones modernas/;
+  for (const l of ALL) {
+    const a = JavaVideos.forLesson(l), b = JavaVideos.forLesson(l);
+    check(JSON.stringify(a) === JSON.stringify(b), 'L' + l.id + ': los quizzes de los videos tienen un orden estable');
+    for (const v of a) for (const sc of v.scenes) {
+      if (sc.type !== 'quiz') continue;
+      check(!sc.options.some(o => ABSURD.test(o)), 'L' + l.id + ':' + v.key + ' sin distractores absurdos');
+      if (sc.options.length === 2 && sc.options[0] === 'Verdadero') continue;
+      qTotal++;
+      if (sc.answer === 0) qFirst++;
+    }
+  }
+  check(qTotal > 100 && qFirst / qTotal < 0.4, 'quiz de videos: la correcta en la posición 0 es menos del 40% (' + qFirst + '/' + qTotal + ')');
+  check(VIDEOS_CURATED[1].some(v => v.scenes.some(s => s.type === 'quiz' && s.answer === 0)), 'VIDEOS_CURATED no se modifica al mezclar');
+  const gen = JavaVideos.forLesson(LESSONS[9]);
+  const tr = gen[1].scenes.find(s => s.type === 'trace');
+  check(tr && tr.noMem && tr.steps.every(st => Object.keys(st.mem).length === 0), 'las trazas generadas no muestran memoria inventada');
+  check(tr && tr.steps.filter(st => /Declara la estructura|Punto de entrada/.test(st.note)).length <= 1, 'las trazas generadas no gastan pasos en class y main');
+}
+
 // 4. Progress keys siempre incluyen uid (sin claves globales)
 const strip = JavaVideos.quickStrip(LESSONS[1]);
 check(strip.includes('jv-strip') && !/\bundefined\b/.test(strip), 'quickStrip de L2 renderiza limpio');

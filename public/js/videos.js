@@ -205,30 +205,54 @@ var JavaVideos = (function () {
     }
     if (!found.length) {
       var g = (typeof GuiaCero !== 'undefined' && GuiaCero.get) ? GuiaCero.get(lesson.id) : null;
-      found.push({
-        prompt: 'Según ' + fallbackTitle + ', ¿para qué se usa principalmente este tema?',
-        options: [
-          g ? shortText(g.paraque, 95) : 'Para estructurar y resolver problemas reales en Java.',
-          'Solo para cambiar el color del editor.',
-          'No se usa en aplicaciones modernas.',
-          'Sirve únicamente para borrar archivos.'
-        ],
-        answer: 0,
-        explain: g ? stripHtml(g.paraque) : 'Es una pieza clave del recorrido de Java INPRO.'
-      });
+      var right = g ? shortText(g.paraque, 95) : 'Para estructurar y resolver problemas reales en Java.';
+      var others = neighborIdeas(lesson.id, 3).filter(function (t) { return t !== right; });
+      if (others.length >= 2) {
+        found.push({
+          prompt: 'Según ' + fallbackTitle + ', ¿para qué se usa principalmente este tema?',
+          options: [right].concat(others.slice(0, 3)),
+          answer: 0,
+          explain: g ? stripHtml(g.paraque) : 'Es una pieza clave del recorrido de Java INPRO.'
+        });
+      } else {
+        found.push({
+          prompt: '¿Verdadero o falso? ' + fallbackTitle + ' sirve para esto: ' + right,
+          options: ['Verdadero', 'Falso'],
+          answer: 0,
+          explain: g ? stripHtml(g.paraque) : 'Es una pieza clave del recorrido de Java INPRO.'
+        });
+      }
     }
     return found;
   }
 
-  function makeTraceSteps(code) {
+  // Distractores creíbles: el "para qué" de las lecciones vecinas de la misma fase
+  function neighborIdeas(lessonId, count) {
+    var all = (typeof LESSONS !== 'undefined' ? LESSONS : []).concat(typeof LESSONS_F2 !== 'undefined' ? LESSONS_F2 : []);
+    var sameFase = all.filter(function (l) { return (l.id >= 100) === (lessonId >= 100) && l.id !== lessonId; })
+      .sort(function (a, b) { return Math.abs(a.id - lessonId) - Math.abs(b.id - lessonId) || a.id - b.id; });
+    var out = [];
+    for (var i = 0; i < sameFase.length && out.length < count; i++) {
+      var g = (typeof GuiaCero !== 'undefined' && GuiaCero.get) ? GuiaCero.get(sameFase[i].id) : null;
+      var text = g && g.paraque ? shortText(g.paraque, 95) : '';
+      if (text && out.indexOf(text) === -1) out.push(text);
+    }
+    return out;
+  }
+
+  function makeTraceSteps(code, finalOut) {
     var lines = code.split('\n');
     var steps = [];
     var picked = [];
+    var boiler = /^(public\s+|final\s+|abstract\s+)*(class|record|interface)\s|\bstatic\s+void\s+main\s*\(/;
     for (var i = 0; i < lines.length; i++) {
       var t = lines[i].trim();
       if (!t || t === '{' || t === '}' || t.indexOf('//') === 0 || t.indexOf('/*') === 0 || t.indexOf('*') === 0) continue;
       picked.push({ idx: i + 1, text: t });
     }
+    // Los pasos van a lo que enseña el tema, no a la declaración de class y main
+    var topical = picked.filter(function (p) { return !boiler.test(p.text); });
+    if (topical.length >= 2) picked = topical;
     var stepSrc = picked.slice(0, 5);
     if (!stepSrc.length) {
       stepSrc = [{ idx: 1, text: lines[0] || '' }];
@@ -246,10 +270,10 @@ var JavaVideos = (function () {
       else if (/=/.test(s.text)) note += 'Guarda o actualiza un valor en memoria.';
       else note += 'Ejecuta esta instrucción dentro del flujo del tema.';
       lineNum = s.idx;
-      var mem = {};
-      mem['línea'] = lineNum;
-      steps.push({ line: lineNum, note: note, mem: mem, out: '' });
+      steps.push({ line: lineNum, note: note, mem: {}, out: '' });
     });
+    // La consola real (si el código corre en JavaRun) se muestra en el último paso
+    if (finalOut && steps.length) steps[steps.length - 1].out = finalOut;
     return steps;
   }
 
@@ -278,6 +302,13 @@ var JavaVideos = (function () {
     var fallbackCode = 'public class Main {\n  public static void main(String[] args) {\n    // Tema: ' + lesson.title + '\n    System.out.println("Repasando: ' + lesson.title.replace(/"/g, "'") + '");\n  }\n}';
     var displayCode = runnableCode || bestCode || (escData && escData.java ? stripHtml(escData.java) : '') || (t && t.versiones && t.versiones[0] ? t.versiones[0].code : fallbackCode);
     var canRun = !!runnableCode || isLikelyRunnable(displayCode);
+    var traceOut = '';
+    if (canRun && typeof JavaRun !== 'undefined' && JavaRun.run) {
+      try {
+        var tr = JavaRun.run(displayCode, {});
+        if (tr && !tr.compile && !tr.exception && !tr.unsupported && !tr.limit) traceOut = String(tr.output || '').replace(/\s+$/, '');
+      } catch (e) { traceOut = ''; }
+    }
 
     // ── Video 1: Día a día ────────────────────────────────────────────────
     var diaScenes = [
@@ -351,7 +382,8 @@ var JavaVideos = (function () {
         duration: 22,
         sub: 'Avanzá paso a paso para entender qué hace cada línea de ' + lesson.title + '.',
         code: displayCode,
-        steps: makeTraceSteps(displayCode)
+        steps: makeTraceSteps(displayCode, traceOut),
+        noMem: true
       },
       {
         type: 'sandbox',
@@ -506,12 +538,45 @@ var JavaVideos = (function () {
     ];
   }
 
+  // Mezcla determinista (mismo algoritmo que manual.js): cada quiz queda con un orden fijo
+  function seeded(seedText) {
+    var h = 2166136261;
+    for (var i = 0; i < seedText.length; i++) { h ^= seedText.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  }
+
+  function permuteQuiz(scene, seed) {
+    var opts = scene.options || [];
+    if (opts.length < 2 || typeof scene.answer !== 'number') return scene;
+    if (opts.length === 2 && opts[0] === 'Verdadero' && opts[1] === 'Falso') return scene;
+    var rnd = seeded(String(seed));
+    var order = opts.map(function (o, i) { return i; });
+    for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
+    var out = {};
+    for (var k in scene) if (Object.prototype.hasOwnProperty.call(scene, k)) out[k] = scene[k];
+    out.options = order.map(function (oi) { return opts[oi]; });
+    out.answer = order.indexOf(scene.answer);
+    return out;
+  }
+
+  // Copia los videos con las opciones de cada quiz mezcladas: no toca VIDEOS_CURATED
+  function withShuffledQuizzes(lessonId, vids) {
+    return (vids || []).map(function (v) {
+      var copy = {};
+      for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) copy[k] = v[k];
+      copy.scenes = (v.scenes || []).map(function (s, i) {
+        return s.type === 'quiz' ? permuteQuiz(s, lessonId + ':' + v.key + ':' + i) : s;
+      });
+      return copy;
+    });
+  }
+
   function forLesson(lesson) {
     if (!lesson) return [];
     if (typeof VIDEOS_CURATED !== 'undefined' && VIDEOS_CURATED[lesson.id]) {
-      return VIDEOS_CURATED[lesson.id];
+      return withShuffledQuizzes(lesson.id, VIDEOS_CURATED[lesson.id]);
     }
-    return buildGeneratedVideos(lesson);
+    return withShuffledQuizzes(lesson.id, buildGeneratedVideos(lesson));
   }
 
   // ── Barra rápida en la pestaña Simple ─────────────────────────────────
@@ -673,7 +738,7 @@ var JavaVideos = (function () {
         '<input id="jv-math-range" class="jv-range" type="range" min="0" max="25" step="0.1" value="' + v + '" oninput="JavaVideos.mathSet(this.value)">' +
         '<div class="jv-k-res">' +
           '<div><code>(int) x</code><b id="jv-math-trunc">' + Math.trunc(v) + '</b><small>corta decimal</small></div>' +
-          '<div><code>Math.round(x)</code><b id="jv-math-round">' + Math.round(v) + 'L</b><small>redondea</small></div>' +
+          '<div><code>Math.round(x)</code><b id="jv-math-round">' + Math.round(v) + '</b><small>redondea (devuelve long)</small></div>' +
           '<div><code>Math.sqrt(x)</code><b id="jv-math-sqrt">' + Math.sqrt(Math.max(0, v)).toFixed(2) + '</b><small>raíz</small></div>' +
         '</div>' +
       '</div>';
@@ -698,7 +763,7 @@ var JavaVideos = (function () {
       '<div class="jv-trace-code cblock-body">' + codeHtml + '</div>' +
       '<div class="jv-trace-side">' +
         '<div class="jv-trace-note"><strong>Paso ' + (idx + 1) + ' de ' + steps.length + '</strong><p>' + esc(st.note) + '</p></div>' +
-        '<div class="jv-trace-box"><small>Memoria en vivo</small><div class="jv-mem-grid">' + memHtml + '</div></div>' +
+        (scene.noMem ? '' : '<div class="jv-trace-box"><small>Memoria en vivo</small><div class="jv-mem-grid">' + memHtml + '</div></div>') +
         (st.out ? '<div class="jv-trace-box out"><small>Consola</small><pre>' + esc(st.out) + '</pre></div>' : '') +
         '<div class="jv-w-btns">' +
           '<button type="button" class="jv-w-btn ghost" onclick="JavaVideos.traceStep(-1)"' + (idx === 0 ? ' disabled' : '') + '>⏮ Paso ant.</button>' +
@@ -730,7 +795,7 @@ var JavaVideos = (function () {
     if (scene.type === 'sandbox') {
       var runnable = scene.runnable !== false;
       return '<div class="jv-sandbox">' +
-        '<textarea id="jv-sb-editor" class="jv-sb-ed" spellcheck="false" autocomplete="off">' + esc(scene.starter || '') + '</textarea>' +
+        '<textarea id="jv-sb-editor" class="jv-sb-ed" spellcheck="false" autocomplete="off"' + (runnable ? '' : ' readonly') + '>' + esc(scene.starter || '') + '</textarea>' +
         '<div class="jv-w-btns">' +
           (runnable ? '<button type="button" class="jv-w-btn ok" id="jv-sb-run" onclick="JavaVideos.runSandbox()">▶ Ejecutar aquí</button>' : '<span class="jv-chip">Solo lectura / inspección</span>') +
           '<button type="button" class="jv-w-btn ghost" onclick="JavaVideos.resetSandbox()">↺ Restaurar</button>' +
@@ -1179,6 +1244,8 @@ var JavaVideos = (function () {
     var video = activeVideo();
     if (!video) return;
     var qKey = state.lessonId + ':' + video.key + ':' + state.sceneIdx;
+    // Después de ver la corrección, la respuesta queda fija
+    if (state.answered[qKey] !== undefined) return;
     state.answered[qKey] = optIdx;
     paintPlayer();
   }
@@ -1249,7 +1316,7 @@ var JavaVideos = (function () {
       if (elV && elT && elR && elS) {
         elV.textContent = v.toFixed(1);
         elT.textContent = String(Math.trunc(v));
-        elR.textContent = String(Math.round(v)) + 'L';
+        elR.textContent = String(Math.round(v));
         elS.textContent = Math.sqrt(Math.max(0, v)).toFixed(2);
         return;
       }

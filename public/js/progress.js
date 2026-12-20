@@ -100,6 +100,8 @@ var Progress = (function () {
     removeKey('java_practice', uid);
     removeKey('java_fase2', uid);
     removeKey('java_place', uid);
+    removeKey('java_repaso_espiral', uid);
+    removeKey('java_videos_seen', uid);
     clearDrafts(uid);
   }
 

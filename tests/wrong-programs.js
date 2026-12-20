@@ -17,7 +17,13 @@ module.exports = function (wrap) {
     { id: 27, why: 'no atrapa la excepción', code: wrap('System.out.println("Intentando convertir...");\nint n = Integer.parseInt("abc");\nSystem.out.println("Programa finalizado");') },
     { id: 31, why: 'commit sin add', code: 'git init\ngit commit -m "uno"\ngit add Main.java\ngit commit -m "dos"\ngit log --oneline\ngit checkout abc123 -- Main.java' },
     { id: 31, why: 'no hace git init', code: 'git add Main.java\ngit commit -m "uno"\ngit add Main.java\ngit commit -m "dos"\ngit log --oneline\ngit checkout abc123 -- Main.java' },
-    { id: 34, why: 'código inicial sin tocar', code: null }
+    { id: 34, why: 'código inicial sin tocar', code: null },
+    // Cuarta auditoría: aprobaban porque cada ejercicio se probaba con un solo caso
+    { id: 7, why: 'cualquier nota positiva es "Bueno"', code: wrap('int nota = 75;\nString c;\nif (nota > 0) c = "Bueno"; else c = "Excelente";\nSystem.out.println("Nota: " + nota);\nSystem.out.println("Categoría: " + c);') },
+    { id: 8, why: 'el switch solo conoce el día 3', code: wrap('int dia = 3;\nswitch (dia) {\ncase 3: System.out.println("Día " + dia + ": Miércoles"); break;\ndefault: System.out.println("Día " + dia + ": Miércoles");\n}') },
+    { id: 9, why: 'ignora la edad', code: wrap('int edad = 20;\nboolean tieneLicencia = true;\nboolean puede = tieneLicencia && true;\nSystem.out.println("Puede manejar: " + puede);') },
+    { id: 10, why: 'sin Scanner, con los datos escritos a mano', code: wrap('String nombre = "María";\nint edad = 22;\nSystem.out.println("Hola " + nombre + ", tenés " + edad + " años.");') },
+    { id: 20, why: 'setEdad no valida', code: 'class Persona {\n  private String nombre;\n  private int edad;\n  public String getNombre() { return nombre; }\n  public void setNombre(String n) { nombre = n; }\n  public int getEdad() { return edad; }\n  public void setEdad(int e) { edad = e; }\n}\npublic class Main {\n  public static void main(String[] a) {\n    Persona p = new Persona();\n    p.setNombre("Ana");\n    p.setEdad(25);\n    System.out.println("Nombre: " + p.getNombre());\n    System.out.println("Edad: " + p.getEdad());\n  }\n}' }
   ].map(function (w) {
     if (w.code === null) w.code = 'public class Main {\n    public static void main(String[] args) {\n    }\n}';
     return w;

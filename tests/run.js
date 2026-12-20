@@ -327,6 +327,17 @@ function collectSolutions() {
       const passes = v.ok || (v.simulated && !v.runtime && !v.conceptErr && norm(v.output) === norm(l.exercise.expected));
       ok(passes, 'el validador rechaza la solución de la lección ' + l.id + ': ' + JSON.stringify(v).slice(0, 220));
     });
+    // Casos extra: Java real tiene que dar la salida de cada variante con la solución oficial
+    (l.exercise.variants || []).forEach((variant, vi) => {
+      const src = variant.set ? ctx.applyVariantSet(sol, variant.set) : sol;
+      ok(src !== null, 'lección ' + l.id + ' variante ' + vi + ': no se aplica a la solución oficial');
+      if (src === null) return;
+      const pv = addProgram('sol' + l.id + '_var' + vi, src, variant.stdin || l.exercise.stdin);
+      verifications.push(res => {
+        ok(res(pv).status === 'ok', 'lección ' + l.id + ' variante ' + vi + ' no corre: ' + res(pv).error);
+        ok(norm(res(pv).stdout) === norm(variant.expected), 'lección ' + l.id + ' variante ' + vi + ': Java imprime ' + JSON.stringify(norm(res(pv).stdout)) + ' y la variante espera ' + JSON.stringify(variant.expected));
+      });
+    });
   }
   for (const id of [31, 33]) {
     const l = LESSONS_F1.find(x => x.id === id);

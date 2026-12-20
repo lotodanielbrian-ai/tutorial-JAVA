@@ -229,9 +229,13 @@ async function main() {
     await b.Ranking.update(range(1, 5), {}, false);
     ok(db.docs.has('rankings/u1'), 'el ranking existe antes de reiniciar');
 
-    // A reinicia
+    // A reinicia (con repaso en espiral y videos vistos en este navegador)
+    storeA.setItem('java_repaso_espiral:u1', '{"3":{"ok":2,"total":2}}');
+    storeA.setItem('java_videos_seen:u1', '{"1:dia":1}');
     const resetOk = await a.Progress.resetRemote();
     ok(resetOk === true, 'reiniciar con conexión avisa que funcionó');
+    ok(storeA.getItem('java_repaso_espiral:u1') === null, 'reiniciar borra el repaso en espiral de este navegador');
+    ok(storeA.getItem('java_videos_seen:u1') === null, 'reiniciar borra los videos vistos de este navegador');
     ok(!db.docs.has('rankings/u1'), 'reiniciar borra el ranking');
 
     // La pestaña de B que quedó abierta intenta guardar lo viejo

@@ -498,6 +498,69 @@ El trabajo de la segunda auditoría estuvo 17 días sin commitear ni publicar, y
 - **Fix de condición de carrera en CI (`tests/qa-s20fe.js`):** el run `50398587650` en `evaluaciones-y-auditoria` falló con `TypeError: Cannot read properties of null (reading 'classList')` al leer `document.body.classList` antes de que Chrome en Ubuntu terminara de parsear `<body>`. Se agregó espera previa y chequeo `!!(document.body && document.body.classList.contains('authed'))`.
 - **Repaso en espiral acumulativo (`public/js/repaso-espiral.js`, `tests/repaso-check.js`):** agregado al inicio de *Explicación Simple* en las 58 lecciones con temas previos (`mode: 'spiral'` acumulando el tramo, `L2→[1]`, `L3→[1,2]`, `L4→[1..3]`… acotado a `5` preguntas priorizando los 2 temas más recientes; `mode: 'bridge'` en `L7, L16, L30, L105, L114, L120`), con chips relámpago (`GuiaCero` + `TrucosJava`), rotación *"Otra tanda"* y progreso por `uid` (`java_repaso_espiral:<uid>`). Verificado con `tests/repaso-check.js` (**2528 OK**), `tests/browser.js` (`L3` y `L7` a `360 px`, `errores JS: []`), `videos-check.js` (`3876 OK`), `qa-s20fe.js` (`23 OK`), `run.js` JDK 21 (`43411 OK`), `bot-regression.js` (`62 OK`) y `sync.js` (`51 OK`).
 
+## Cuarta auditoría: 19 de diciembre de 2026
+
+**Alcance:** lo que las pruebas no miraban, sobre todo el contenido nuevo (repaso en espiral, 180 videos y Trucos) y los agujeros que seguían abiertos de la tercera auditoría. Antes de empezar, todas las suites pasaban y la CI estaba en verde.
+
+**Conclusión:** el motor sigue sólido. Las fallas estaban en las capas nuevas: el repaso, los videos y el libro se respondían eligiendo siempre la primera opción, y algunos ejercicios se aprobaban sin usar el concepto.
+
+### Mediciones
+
+| Medición | Antes | Después |
+|---|---|---|
+| Repaso: opción múltiple con la correcta en la posición 0 | 380 de 380 | 92 de 380 (24%) |
+| Videos: opción múltiple con la correcta en la posición 0 | 112 de 112 (las artesanales también) | 35 de 112 (31%) |
+| Manual: respuestas de opción múltiple que son "a)" | 51 de 73 en la Fase 1 y 82 de 82 en la Fase 2 | 10 de 73 en la Fase 1; `tests/browser.js` exige menos del 40% |
+| Preguntas con distractores absurdos ("cambiar el fondo del navegador") | 15 en el repaso y 9 en los videos | 0 |
+| Ejercicios que aprobaban sin el concepto (L7, L8, L9, L10 y L20) | 5 programas incorrectos aprobaban | 0: 5 casos nuevos en `wrong-programs.js` |
+
+### Errores corregidos
+
+| # | Prioridad | Hallazgo | Efecto | Solución |
+|---|---|---|---|---|
+| 1 | Alta | En los datos, la correcta casi siempre es la primera opción (62 de 62 en la Práctica y 64 de 64 en los cuestionarios de la Fase 2). La Práctica y los cuestionarios mezclaban las opciones; el repaso, los videos y el manual no | Se aprobaba sin leer, y en el libro casi todo el apéndice A eran "a)" | Mezcla con semilla fija en `repaso-espiral.js`, `videos.js` y `manual.js`: el orden se mantiene entre repintados y en cada PDF. Verdadero/Falso conserva su orden |
+| 2 | Alta | Después de ver la corrección, el repaso dejaba elegir otra opción y guardaba el puntaje. Lo mismo pasaba en el quiz de los videos | El repaso siempre terminaba en "✓ 5/5" | La respuesta queda fija. "Otra tanda" permite reintentar |
+| 3 | Media | Las preguntas de respaldo (en lecciones sin opción múltiple) tenían distractores absurdos | Se respondían sin saber el tema | Los distractores son las ideas de lecciones vecinas (`GuiaCero`) |
+| 4 | Media | "Borrar todo mi progreso" no borraba `java_repaso_espiral:<uid>` ni `java_videos_seen:<uid>` | Después de reiniciar seguían "✓ Repaso 4/5" y "3/3 vistos" | `clearLocalForUid` borra las dos claves. Lo vigila `tests/sync.js` |
+| 5 | Media | "Verificar respuestas" seguía activo después de corregir | Cada clic guardaba otro intento en `attempts` y duplicaba las explicaciones | El botón se deshabilita hasta "Reintentar" |
+| 6 | Media | Cada ejercicio se probaba con un solo caso: L7 aprobaba con `if (nota > 0) "Bueno"`, L10 sin `Scanner`, L20 sin validar en `setEdad`, y en L8 y L9 una condición a medias alcanzaba | Se aprobaba sin el concepto | Nuevo campo `exercise.variants`, que cambia el valor inicial de la variable o la entrada y exige la salida que corresponde (`tests/run.js` la verifica con el JDK). Además, `conceptCheck` exige `Scanner` en L10 y un `if` en `setEdad` en L20 |
+| 7 | Baja | Trucos L22: `switch (forma) { case Circulo c -> …; }` como sentencia no compila, y lo rotulaba "Java 17/21". L1: `IO.println` "preview en 21". L18: "Hasta Java 14" para los records. Widget de `Math`: mostraba `10L` | Enseñaban algo inexacto | `double area = switch …;` con "Java 21 LTS"; `IO` es de Java 25 (en 21 la preview usaba `System.out.println`); "Hasta Java 15"; se muestra `10` y se aclara que devuelve `long` |
+| 8 | Baja | Las trazas generadas (54 lecciones) mostraban una "memoria" que solo decía `línea: N`, y algunas gastaban sus 5 pasos en `class` y `main` | La traza no enseñaba el tema | Los pasos saltean `class` y `main`, no se muestra memoria inventada, y el último paso muestra la consola real de JavaRun |
+| 9 | Baja | El sandbox "Solo lectura / inspección" se podía editar | Confundía | `readonly` |
+
+### Señalado, sin tocar
+
+| Hallazgo | Por qué no se tocó |
+|---|---|
+| `firestore.rules` acepta cualquier `photoURL` en `rankings`. El cliente solo publica `https`, pero alguien con conocimientos podría poner una imagen de su servidor, y quien abre el ranking la cargaría | El ranking quedó en pausa por pedido del autor. Arreglo propuesto: `photoURL == '' \|\| photoURL.matches('https://.*')` |
+| En el repaso, la correcta sigue siendo la opción más larga en unas 314 de 772 preguntas | Es la propuesta pendiente de reescribir distractores: hay que hacerlo pregunta por pregunta |
+
+### Descartado al verificar
+
+- Trucos L8 (`switch` con `when`) compila: el falso error venía del arnés de prueba.
+- Las trazas artesanales de L1 a L6 coinciden con la salida real.
+- La respuesta de Ollama se escapa antes de mostrarse.
+
+### Cómo se verificó
+
+Con JDK 21.0.10, sobre la rama `evaluaciones-y-auditoria`:
+
+- `node tests/run.js`: **OK, 43.456 verificaciones**. 345 de 345 programas dan lo mismo que Java, incluidas las 8 variantes nuevas, que corren sobre la solución oficial.
+- `node tests/repaso-check.js`: **OK, 3.534**. Suma el orden estable, la ausencia de distractores absurdos, menos del 40% de correctas en la posición 0 y la respuesta fija.
+- `node tests/videos-check.js`: **OK, 4.128**. Suma lo mismo para los 188 quizzes, que `VIDEOS_CURATED` no se modifica y que las trazas no inventan memoria.
+- `node tests/sync.js`: **OK, 53**. Reiniciar borra el repaso y los videos.
+- `node tests/bot-regression.js`: **OK, 62**.
+- `node tests/browser.js`: **OK, sin errores de JavaScript**. Suma el segundo clic en "Verificar", la respuesta fija del video, la variante `nota = 40` y que en el manual solo 10 de 73 respuestas sean "a)".
+- `node tests/qa-s20fe.js`: **OK, 23**. QA-05 ahora espera `10` en lugar de `10L`.
+- `node tools/manual-pdf.js --all`: **OK, 8 de 8 PDFs**. En una muestra del apéndice A del PDF de la Fase 2, 6 de 28 respuestas son "a)"; antes eran todas.
+
+La verificación también encontró tres pruebas que confirmaban el error en lugar de detectarlo:
+- El escenario de navegador daba por correcta una L7 sin la rama "Insuficiente".
+- Otra prueba tocaba siempre la primera opción del video.
+- QA-05 exigía `10L`.
+
+Además, si el script que revisa el manual fallaba, `browser.js` no lo contaba como falla. Ahora sí.
+
 ## Cómo verificar
 
 ```bash

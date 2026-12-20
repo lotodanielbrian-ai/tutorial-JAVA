@@ -832,7 +832,9 @@ function conceptCheck(id, source) {
     case 7: return (re(/\bif\b/) && re(/\belse\b/)) ? '' : 'Resolvelo con if / else: la categoría tiene que decidirla el programa.';
     case 8: return (re(/\bswitch\b/) && re(/\bcase\b/) && re(/\bdefault\b/)) ? '' : 'Usá switch con sus case y un default.';
     case 9: return has('&&') ? '' : 'Combiná las dos condiciones con &&.';
-    case 10: return has('+') ? '' : 'Uní el texto y las variables con +.';
+    case 10:
+      if (!re(/\bnew\s+(java\.util\.)?Scanner\s*\(\s*System\.in\s*\)/) || !re(/\.next(Line|Int)?\s*\(/)) return 'Leé el nombre y la edad con Scanner (new Scanner(System.in) y nextLine o nextInt): no escribas los datos a mano.';
+      return has('+') ? '' : 'Uní el texto y las variables con +.';
     case 11: return (re(/\bwhile\b/) && (re(/\+\+|\+=/) || re(/\b([a-zA-Z_]\w*)\s*=\s*\1\s*\+\s*1\b/))) ? '' : 'Usá un while que incremente la variable.';
     case 12: return re(/\bfor\b/) ? '' : 'Usá un bucle for.';
     case 13: return (has('[]') && loop) ? '' : 'Recorré el array con un bucle.';
@@ -841,7 +843,9 @@ function conceptCheck(id, source) {
     case 17: return (has('static int calcularArea') && re(/\breturn\b/)) ? '' : 'calcularArea tiene que devolver el resultado con return.';
     case 18: return (re(/\bclass\s+Persona\b/) && re(/\bnew\s+Persona\s*\(/) && re(/presentarse\s*\(/)) ? '' : 'Creá la clase Persona, un objeto con new y llamá a presentarse().';
     case 19: return (re(/\bProducto\s*\(\s*String\b/) && has('this.') && re(/\bnew\s+Producto\s*\(/)) ? '' : 'Definí el constructor de Producto, usá this y creá el objeto con new.';
-    case 20: return (re(/private\s+String\s+nombre/) && re(/private\s+int\s+edad/) && has('getNombre') && has('setEdad')) ? '' : 'Usá atributos private con sus getters y setters.';
+    case 20:
+      if (!(re(/private\s+String\s+nombre/) && re(/private\s+int\s+edad/) && has('getNombre') && has('setEdad'))) return 'Usá atributos private con sus getters y setters.';
+      return re(/void\s+setEdad\s*\([^)]*\)\s*\{[^}]*\bif\s*\(/) ? '' : 'setEdad tiene que validar que la edad sea mayor que 0 con un if antes de asignarla.';
     case 21: return (has('extends Animal') && has('super(')) ? '' : 'Usá extends Animal y llamá a super().';
     case 22: return (has('extends Animal') && has('hacerSonido') && loop) ? '' : 'Perro y Gato tienen que sobrescribir hacerSonido() y el main recorrer un array de Animal.';
     case 23: return (re(/\binterface\b/) && re(/\bimplements\b/)) ? '' : 'Definí una interfaz y clases que la implementen.';
@@ -908,6 +912,65 @@ function localValidate(id, c) {
   if (id === 31 || id === 33) return gitValidate(id, c);
   var res = judgeProgram(c, lessonExpected(id), lessonStdin(id));
   if (res.unsupported) return { err: 'Este programa usa ' + res.unsupported + ', que el emulador no ejecuta. Resolvelo con lo visto en la lección.' };
-  if (res.simulated && !res.runtime) res.conceptErr = conceptCheck(id, c);
+  if (res.simulated && !res.runtime) {
+    res.conceptErr = conceptCheck(id, c);
+    if (!res.conceptErr && normalizeOutput(res.output) === normalizeOutput(lessonExpected(id))) res.conceptErr = variantCheck(id, c);
+  }
   return res;
+}
+
+// ── Casos extra (exercise.variants) ─────────────────────────────────────
+// Con un solo caso, un programa que imprime lo esperado "a mano" o con una condición
+// cualquiera aprueba. Cada variante cambia el valor inicial de una variable (set) o la
+// entrada (stdin) y exige la salida que corresponde.
+function lessonVariants(id) {
+  var list = allLessons();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === id && list[i].exercise) return list[i].exercise.variants || [];
+  }
+  return [];
+}
+
+function javaLiteral(v) {
+  if (typeof v === 'string') return '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+  return String(v);
+}
+
+// Devuelve el código con los valores nuevos, o null si alguna variable no está
+// declarada con un literal simple: ante la duda, la variante no se aplica.
+function applyVariantSet(source, set) {
+  var out = source;
+  var names = Object.keys(set || {});
+  for (var i = 0; i < names.length; i++) {
+    var masked = maskJava(out);
+    var rx = new RegExp('\\b(?:int|long|double|float|boolean|char|String|var)\\s+' + names[i] + '\\s*=\\s*([^;,]*)');
+    var m = rx.exec(masked);
+    if (!m) return null;
+    var start = m.index + m[0].length - m[1].length;
+    var original = out.slice(start, start + m[1].length);
+    if (!/^\s*(-?\d+(\.\d+)?[lLdDfF]?|true|false|"[^"\\]*"|'.')\s*$/.test(original)) return null;
+    out = out.slice(0, start) + javaLiteral(set[names[i]]) + out.slice(start + m[1].length);
+  }
+  return out;
+}
+
+function variantCheck(id, c) {
+  var vs = lessonVariants(id);
+  for (var i = 0; i < vs.length; i++) {
+    var v = vs[i];
+    var src = v.set ? applyVariantSet(c, v.set) : c;
+    if (src === null) continue;
+    var stdin = v.stdin || lessonStdin(id);
+    var r = judgeProgram(src, v.expected, stdin);
+    if (!r.simulated) continue;
+    var probe = v.set
+      ? Object.keys(v.set).map(function (k) { return k + ' = ' + javaLiteral(v.set[k]); }).join(' y ')
+      : 'la entrada ' + stdin.join(' / ');
+    if (r.runtime) return 'Con los datos del enunciado funciona, pero probé con ' + probe + ' y el programa se detuvo: ' + r.runtime + '.';
+    if (normalizeOutput(r.output) !== normalizeOutput(v.expected)) {
+      return 'Con los datos del enunciado funciona, pero el programa tiene que andar con cualquier valor. Probé con ' + probe +
+        ' y imprimió "' + normalizeOutput(r.output).replace(/\n/g, ' ⏎ ') + '" en vez de "' + normalizeOutput(v.expected).replace(/\n/g, ' ⏎ ') + '".';
+    }
+  }
+  return '';
 }
